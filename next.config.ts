@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node"],
   partialPrefetching: true,
   // Route handlers read these at runtime with fs, so Vercel must ship them.
+  // Don't exclude sharp: transformers.js imports it when it loads, even for text models.
   outputFileTracingIncludes: {
     "/api/search": [
       "./src/features/embeddings/server/vectors/**",
@@ -28,11 +29,6 @@ const nextConfig: NextConfig = {
       "./models/**",
       ...ONNX,
     ],
-  },
-  // transformers.js pulls in sharp for image models. This app only embeds text.
-  outputFileTracingExcludes: {
-    "/api/search": ["./node_modules/sharp/**", "./node_modules/@img/**"],
-    "/api/ask": ["./node_modules/sharp/**", "./node_modules/@img/**"],
   },
   turbopack: {
     rules: {
