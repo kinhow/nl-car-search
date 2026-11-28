@@ -2,6 +2,26 @@
 
 Natural-language search for a used-car marketplace. A buyer types what they want in English, Malay or Manglish, and gets matching listings.
 
+## Listings
+
+**Listing**:
+One car for sale on the marketplace, with its price, mileage, location and the seller's description.
+_Avoid_: Car, ad, item, result
+
+**Buyer's guide**:
+The reference text about buying a used car in Malaysia (road tax, inspections, e-hailing rules). Answers come only from it and the listing.
+_Avoid_: Guide, docs, knowledge base
+
+## Ask
+
+**Ask**:
+A question that a buyer types about one listing, and the answer to it.
+_Avoid_: Chat, Q&A
+
+**Grounded answer**:
+An answer that the listing or the buyer's guide supports, with the sources named. When the sources don't answer the question, the answer says so.
+_Avoid_: AI answer, response
+
 ## Search
 
 **Query**:

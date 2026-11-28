@@ -1,8 +1,8 @@
-// Generates src/data/listings.json: 2,000 synthetic Malaysian used-car listings.
+// Generates src/features/listings/data/listings.json: 2,000 synthetic Malaysian used-car listings.
 // Seeded, so every run produces the same file. Run: npm run data:generate
 import { writeFileSync } from "node:fs";
-import { CATALOG, STATES, type Trait } from "../src/data/catalog";
-import type { Listing } from "../src/lib/types";
+import { CATALOG, STATES, type Trait } from "../src/features/listings/catalog";
+import type { Listing } from "../src/features/listings/schemas";
 
 const COUNT = 2000;
 const THIS_YEAR = 2026;
@@ -22,8 +22,19 @@ const between = (lo: number, hi: number) => lo + Math.floor(rand() * (hi - lo + 
 
 // Weighted towards the states where most listings are.
 const STATE_WEIGHTS: Record<string, number> = {
-  Selangor: 30, "Kuala Lumpur": 20, Johor: 12, Penang: 9, Perak: 6, "Negeri Sembilan": 4,
-  Melaka: 3, Pahang: 3, Kedah: 3, Kelantan: 2, Terengganu: 2, Sabah: 3, Sarawak: 3,
+  Selangor: 30,
+  "Kuala Lumpur": 20,
+  Johor: 12,
+  Penang: 9,
+  Perak: 6,
+  "Negeri Sembilan": 4,
+  Melaka: 3,
+  Pahang: 3,
+  Kedah: 3,
+  Kelantan: 2,
+  Terengganu: 2,
+  Sabah: 3,
+  Sarawak: 3,
 };
 const AREAS: Record<string, string[]> = {
   Selangor: ["Petaling Jaya", "Shah Alam", "Subang Jaya", "Klang", "Puchong", "Cyberjaya", "Rawang"],
@@ -119,7 +130,7 @@ for (let i = 0; i < COUNT; i++) {
   const year = between(car.years[0], Math.min(car.years[1], THIS_YEAR));
   const age = THIS_YEAR - year;
   const mileage = Math.max(1000, Math.round((age * between(12000, 28000) + between(0, 9000)) / 100) * 100);
-  const depreciation = Math.pow(0.88, Math.max(0, age - 1));
+  const depreciation = 0.88 ** Math.max(0, age - 1);
   const mileagePenalty = 1 - Math.min(0.15, mileage / 2_000_000);
   const price = Math.round((car.price1yr * depreciation * mileagePenalty * (0.92 + rand() * 0.16)) / 100) * 100;
   const transmission = car.manualAvailable && rand() < 0.18 ? "manual" : "auto";
@@ -152,5 +163,5 @@ for (let i = 0; i < COUNT; i++) {
   });
 }
 
-writeFileSync("src/data/listings.json", JSON.stringify(listings));
-console.log(`Wrote ${listings.length} listings to src/data/listings.json`);
+writeFileSync("src/features/listings/data/listings.json", JSON.stringify(listings));
+console.log(`Wrote ${listings.length} listings to src/features/listings/data/listings.json`);

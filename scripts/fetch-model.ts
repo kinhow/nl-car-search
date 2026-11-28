@@ -3,7 +3,7 @@
 // The ONNX file is larger than GitHub's 100 MB limit, so it is not in git.
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { EMBED_MODEL, MODEL_DIR, MODEL_FILES } from "../src/lib/embeddings";
+import { EMBED_MODEL, MODEL_DIR, MODEL_FILES } from "../src/features/embeddings/server/embeddings";
 
 for (const file of MODEL_FILES) {
   const dest = path.join(MODEL_DIR, EMBED_MODEL, file);
