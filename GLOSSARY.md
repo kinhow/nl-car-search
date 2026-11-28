@@ -12,6 +12,10 @@ _Avoid_: Car, ad, item, result
 The reference text about buying a used car in Malaysia (road tax, inspections, e-hailing rules). Answers come only from it and the listing.
 _Avoid_: Guide, docs, knowledge base
 
+**Guide section**:
+One titled part of the buyer's guide, such as "Road tax for electric cars". An answer names the guide sections that it comes from.
+_Avoid_: Chunk, document, passage
+
 ## Ask
 
 **Ask**:

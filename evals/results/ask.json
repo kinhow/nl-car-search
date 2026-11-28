@@ -1,10 +1,51 @@
 {
   "summary": {
-    "cases": 24,
+    "cases": 34,
     "passRate": 1,
     "answerableCorrect": 1,
     "unanswerableCorrect": 1,
-    "guideRecallAt3": 1
+    "byTag": [
+      {
+        "tag": "calculation",
+        "n": 6,
+        "pass": 1
+      },
+      {
+        "tag": "guide",
+        "n": 9,
+        "pass": 1
+      },
+      {
+        "tag": "injection",
+        "n": 3,
+        "pass": 1
+      },
+      {
+        "tag": "listing",
+        "n": 5,
+        "pass": 1
+      },
+      {
+        "tag": "malay",
+        "n": 6,
+        "pass": 1
+      },
+      {
+        "tag": "multi-section",
+        "n": 3,
+        "pass": 1
+      },
+      {
+        "tag": "near-miss",
+        "n": 2,
+        "pass": 1
+      },
+      {
+        "tag": "unanswerable",
+        "n": 6,
+        "pass": 1
+      }
+    ]
   },
   "failures": []
 }

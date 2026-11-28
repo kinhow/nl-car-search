@@ -7,7 +7,7 @@ import type { Listing } from "@/features/listings/schemas";
 import { LISTINGS } from "@/features/listings/server/listings";
 
 // Vectors are precomputed by scripts/embed.ts and stored as raw Float32, in the
-// same order as listings.json and guide.md. 2,000 × 512 dims fits in memory, so
+// same order as listings.json and guide.md. 2,000 × 384 dims fits in memory, so
 // there's no vector database.
 const DIR = path.join(process.cwd(), "src/features/embeddings/server/vectors");
 

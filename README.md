@@ -22,10 +22,12 @@ Natural-language search for a used-car marketplace. Type what you want the way y
         │               LLM down or unusable → keyword fallback, and the UI says so.
         ▼
 3. Hybrid retrieval     Hard filters narrow the set; local embeddings rank what's left by the soft
-        │               preference (cosine similarity, 2,000 × 512-dim vectors in memory).
+        │               preference (cosine similarity, 2,000 × 384-dim vectors in memory).
         ▼
-4. Grounded answers     "How much is the road tax?" → retrieve 3 guide sections, answer only from
-                        them and the listing, cite sources, decline when the answer isn't there.
+4. Grounded answers     "How much is the road tax?" → send the listing and the whole buyer's guide
+                        (about 1,000 tokens, so no retrieval step), answer in 1–4 points, each with
+                        its sources. Points without a valid source are dropped; decline when the
+                        answer isn't there.
 ```
 
 Filters show as chips. Removing one re-runs the search without calling the LLM again.
@@ -34,20 +36,20 @@ Filters show as chips. Removing one re-runs the search without calling the LLM a
 
 Every change to a prompt, schema or model is measured, not eyeballed. `npm run eval` runs three suites against the real models; CI runs them on every push and posts the table to the job summary.
 
-| Suite                                                    | What it checks                                                                                                                      | How it's graded                                                                                                   |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Query → filters** ([91 cases](evals/parse-cases.json)) | English, Malay, Manglish, vague queries, units traps ("50k km" isn't a price), cars the marketplace doesn't stock, prompt injection | Every one of 12 filters compared with a hand-written label. Filters the user didn't ask for count as errors.      |
-| **Retrieval** ([24 cases](evals/retrieval-cases.json))   | Does "good for Grab driving" find e-hailing cars when no description says "Grab"?                                                   | Each listing has hidden ground-truth traits that are never embedded. Precision@10 against the random baseline.    |
-| **Grounded answers** ([24 cases](evals/ask-cases.json))  | Road-tax calculations, guide facts, listing facts, unanswerable questions, injection                                                | Deterministic checks: required values in the answer, required citations, `grounded` false when it should decline. |
+| Suite                                                    | What it checks                                                                                                                                                                                                                           | How it's graded                                                                                                   |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Query → filters** ([91 cases](evals/parse-cases.json)) | English, Malay, Manglish, vague queries, units traps ("50k km" isn't a price), cars the marketplace doesn't stock, prompt injection                                                                                                      | Every one of 12 filters compared with a hand-written label. Filters the user didn't ask for count as errors.      |
+| **Retrieval** ([24 cases](evals/retrieval-cases.json))   | Does "good for Grab driving" find e-hailing cars when no description says "Grab"? Scored on the production path: Claude reads the query, then its filters and rewritten preference rank the cars. The raw query is scored too, for free. | Each listing has hidden ground-truth traits that are never embedded. Precision@10 against the random baseline.    |
+| **Grounded answers** ([34 cases](evals/ask-cases.json))  | Road-tax calculations, guide facts, listing facts, Malay, questions that need 2 guide sections, near misses, unanswerable questions, injection through the question and through a seller's description                                   | Deterministic checks: required values in the answer, required citations, `grounded` false when it should decline. |
 
 <!-- RESULTS:START -->
-Run 2026-11-28, `claude-haiku-5-5`, local `paraphrase-multilingual-MiniLM-L12-v2` embeddings. Full table: [evals/results/summary.md](evals/results/summary.md).
+Run 2026-11-29, `claude-haiku-5-5`, local `paraphrase-multilingual-MiniLM-L12-v2` embeddings. Full table: [evals/results/summary.md](evals/results/summary.md).
 
-| Suite                           | Headline                                                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Query → filters (93 queries)    | **97.8% exact match**, 100% field accuracy, 0% made-up filters · Malay 94.1% · p50 1.5 s · $0.13 per 1,000 queries |
-| Retrieval (24 queries)          | **80.0% precision@10**, 4.8× over random (English-only MiniLM: 60.4%)                                              |
-| Grounded answers (24 questions) | **100% pass**: right answer + citations, every unanswerable question declined                                      |
+| Suite                           | Headline                                                                                                                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Query → filters (93 queries)    | **97.8% exact match**, 100% field accuracy, 0% made-up filters · Malay 94.1% · p50 1.3 s · $0.10 per 1,000 queries                                                                       |
+| Retrieval (24 queries)          | **65.8% precision@10 on the production path**, 4.0× over random. The raw query scores 80.0%: Claude's rewrite of the preference adds words such as "reliable" that pull the ranking off. |
+| Grounded answers (34 questions) | **100% pass**: right answer + citations, every unanswerable question declined, 3 injection cases held                                                                                    |
 <!-- RESULTS:END -->
 
 ## Demo mode
