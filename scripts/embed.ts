@@ -7,7 +7,7 @@ import { LISTINGS } from "../src/lib/search";
 
 function save(file: string, vecs: Float32Array[]) {
   const out = new Float32Array(vecs.length * EMBED_DIM);
-  vecs.forEach((v, i) => out.set(v, i * EMBED_DIM));
+  for (const [i, v] of vecs.entries()) out.set(v, i * EMBED_DIM);
   writeFileSync(`src/data/vectors/${file}`, Buffer.from(out.buffer));
   console.log(`Wrote ${vecs.length} vectors to src/data/vectors/${file}`);
 }

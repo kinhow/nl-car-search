@@ -11,4 +11,4 @@ for (const q of EXAMPLES) {
   out[demoKey(q)] = await parseQuery(q);
   console.log("saved", q);
 }
-writeFileSync("src/data/demo-searches.json", JSON.stringify(out, null, 2) + "\n");
+writeFileSync("src/data/demo-searches.json", `${JSON.stringify(out, null, 2)}\n`);

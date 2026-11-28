@@ -57,9 +57,24 @@ export interface ParseTiming {
 export async function parseQueryDetailed(query: string): Promise<{ output: ParsedQuery; usage: Anthropic.Usage; timing: ParseTiming }> {
   const t0 = performance.now();
   let tFirst: number | null = null;
-  let response;
+  // A stream gives the same final message, and also tells us when the first token arrived.
+  const response = await callModel({
+    query,
+    onFirstToken: () => {
+      tFirst ??= performance.now();
+    },
+  });
+  const tEnd = performance.now();
+  const first = tFirst ?? tEnd;
+  const timing = { firstTokenMs: Math.round(first - t0), outputMs: Math.round(tEnd - first) };
+
+  if (response.stop_reason === "refusal") throw new ParseError("The model declined this query.", "refusal");
+  if (!response.parsed_output) throw new ParseError(`No parsable output (stop_reason: ${response.stop_reason}).`, "unparsable");
+  return { output: response.parsed_output, usage: response.usage, timing };
+}
+
+async function callModel({ query, onFirstToken }: { query: string; onFirstToken: () => void }) {
   try {
-    // A stream gives the same final message, and also tells us when the first token arrived.
     const stream = client().messages.stream({
       model: PARSE_MODEL,
       max_tokens: 2000,
@@ -68,9 +83,9 @@ export async function parseQueryDetailed(query: string): Promise<{ output: Parse
       output_config: { effort: "low", format: zodOutputFormat(ParsedQuerySchema) },
     });
     stream.on("streamEvent", (e) => {
-      if (tFirst == null && e.type === "content_block_delta") tFirst = performance.now();
+      if (e.type === "content_block_delta") onFirstToken();
     });
-    response = await stream.finalMessage();
+    return await stream.finalMessage();
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) throw new ParseError("Anthropic API key is missing or invalid.", "auth");
     if (err instanceof Anthropic.RateLimitError) throw new ParseError("Rate limited by the Anthropic API.", "rate_limit");
@@ -78,11 +93,4 @@ export async function parseQueryDetailed(query: string): Promise<{ output: Parse
     if (err instanceof Anthropic.APIError) throw new ParseError(`Anthropic API error ${err.status}: ${err.message}`, "api");
     throw err;
   }
-  const tEnd = performance.now();
-  const first = tFirst ?? tEnd;
-  const timing = { firstTokenMs: Math.round(first - t0), outputMs: Math.round(tEnd - first) };
-
-  if (response.stop_reason === "refusal") throw new ParseError("The model declined this query.", "refusal");
-  if (!response.parsed_output) throw new ParseError(`No parsable output (stop_reason: ${response.stop_reason}).`, "unparsable");
-  return { output: response.parsed_output, usage: response.usage, timing };
 }

@@ -9,7 +9,7 @@
     "build": "next build",
     "model:fetch": "tsx scripts/fetch-model.ts",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "biome lint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "data:generate": "tsx scripts/generate-listings.ts",
@@ -19,7 +19,9 @@
     "eval:parse": "tsx --env-file-if-exists=.env.local evals/run.ts parse",
     "eval:retrieval": "tsx --env-file-if-exists=.env.local evals/run.ts retrieval",
     "eval:fastpath": "tsx evals/run.ts fastpath",
-    "eval:ask": "tsx --env-file-if-exists=.env.local evals/run.ts ask"
+    "eval:ask": "tsx --env-file-if-exists=.env.local evals/run.ts ask",
+    "check": "biome check",
+    "format": "biome format --write"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.9.0",
@@ -27,15 +29,16 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "zod": "^4.6.7"
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.9",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",

@@ -5,7 +5,7 @@ import { fastPath } from "./fast-path";
 import { ParseError, parseQueryDetailed } from "./parse-query";
 import { getCached, setCached } from "./query-cache";
 import { LISTINGS, applyFilters, defaultSort, keywordFilters, toCard } from "./search";
-import { EMPTY_FILTERS, OTHER_MODES, type Filters, type ParsedQuery, type SearchResponse } from "./types";
+import { EMPTY_FILTERS, type OTHER_MODES, type Filters, type ParsedQuery, type SearchResponse } from "./types";
 import { sanitize } from "./validate";
 import { rankBySimilarity } from "./vector-index";
 
