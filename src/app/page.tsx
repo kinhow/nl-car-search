@@ -1,7 +1,8 @@
 import ask from "../../evals/results/ask.json";
 import parse from "../../evals/results/parse.json";
 import retrieval from "../../evals/results/retrieval.json";
-import { SearchApp } from "@/components/search-app";
+import { HowItWorks } from "@/features/search/components/how-it-works";
+import { SearchApp } from "@/features/search/components/search-app";
 
 // Read from the committed eval results, so the page always shows the last real run.
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
@@ -21,7 +22,7 @@ export default function Home() {
           and answers questions from the listing and a buyer&apos;s guide. The 2,000 listings are synthetic.
         </p>
       </header>
-      <SearchApp evals={EVALS} />
+      <SearchApp intro={<HowItWorks evals={EVALS} />} />
     </main>
   );
 }
