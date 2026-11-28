@@ -1,28 +1,36 @@
 import "server-only";
-import { isDemo } from "@/shared/server/demo-mode";
-import { savedSearch } from "@/features/search/server/saved-searches";
 import { warmEmbeddings } from "@/features/embeddings/server/embeddings";
-import { errorMessage } from "@/shared/utils/error-message";
+import { rankBySimilarity } from "@/features/embeddings/server/vector-index";
+import { LISTINGS, toCard } from "@/features/listings/server/listings";
+import {
+  EMPTY_FILTERS,
+  type Filters,
+  type OTHER_MODES,
+  type ParsedQuery,
+  type SearchResponse,
+} from "@/features/search/schemas";
+import { applyFilters, defaultSort } from "@/features/search/server/apply-filters";
 import { fastPath } from "@/features/search/server/fast-path";
+import { keywordFilters } from "@/features/search/server/keyword-search";
 import { ParseError, parseQueryDetailed } from "@/features/search/server/parse-query";
 import { getCached, setCached } from "@/features/search/server/query-cache";
-import { LISTINGS, toCard } from "@/features/listings/server/listings";
-import { applyFilters, defaultSort } from "@/features/search/server/apply-filters";
-import { keywordFilters } from "@/features/search/server/keyword-search";
-import { EMPTY_FILTERS, type OTHER_MODES, type Filters, type ParsedQuery, type SearchResponse } from "@/features/search/schemas";
+import { savedSearch } from "@/features/search/server/saved-searches";
 import { sanitize } from "@/features/search/server/validate";
-import { rankBySimilarity } from "@/features/embeddings/server/vector-index";
+import { isDemo } from "@/shared/server/demo-mode";
+import { errorMessage } from "@/shared/utils/error-message";
 
 const PAGE = 24;
 
 /** How the query was read. Only an AI search has the LLM time split. */
-type Read =
-  | { mode: "llm"; llm: { firstToken: number; output: number } }
-  | { mode: (typeof OTHER_MODES)[number] };
+type Read = { mode: "llm"; llm: { firstToken: number; output: number } } | { mode: (typeof OTHER_MODES)[number] };
 
 /** The whole pipeline: query → filters (cache, fast path or LLM) → guardrails → hard filters → semantic rank.
  *  Pass `filters` to skip reading the query (the user edited the chips by hand). */
-export async function runSearch(input: { query: string; filters?: Filters; semanticQuery?: string | null }): Promise<SearchResponse> {
+export async function runSearch(input: {
+  query: string;
+  filters?: Filters;
+  semanticQuery?: string | null;
+}): Promise<SearchResponse> {
   const t0 = performance.now();
   let read: Read;
   let filters: Filters;
@@ -61,7 +69,9 @@ export async function runSearch(input: { query: string; filters?: Filters; seman
   } else if (demo) {
     read = { mode: "keyword-fallback" };
     filters = keywordFilters(input.query);
-    notes.push("Demo mode: the AI search is off, so basic keyword matching was used. Pick an example search to see a saved Claude result.");
+    notes.push(
+      "Demo mode: the AI search is off, so basic keyword matching was used. Pick an example search to see a saved Claude result.",
+    );
   } else {
     // The cold load of the embedding model takes about 2 s. Overlap it with the LLM call.
     warmEmbeddings();
@@ -99,7 +109,17 @@ export async function runSearch(input: { query: string; filters?: Filters; seman
 
   const t2 = performance.now();
   const timing = { parse: ms(t1 - t0), rank: ms(t2 - t1), total: ms(t2 - t0) };
-  const base = { query: input.query, demo, filters, semanticQuery, clarifyingQuestion, unsupported, notes, total, results };
+  const base = {
+    query: input.query,
+    demo,
+    filters,
+    semanticQuery,
+    clarifyingQuestion,
+    unsupported,
+    notes,
+    total,
+    results,
+  };
   return read.mode === "llm"
     ? { ...base, mode: "llm", timingMs: { ...timing, ...read.llm } }
     : { ...base, mode: read.mode, timingMs: timing };

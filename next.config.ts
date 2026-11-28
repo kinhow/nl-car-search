@@ -16,8 +16,18 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Route handlers read these at runtime with fs, so Vercel must ship them.
   outputFileTracingIncludes: {
-    "/api/search": ["./src/features/embeddings/server/vectors/**", "./src/features/ask/server/data/guide.md", "./models/**", ...ONNX],
-    "/api/ask": ["./src/features/embeddings/server/vectors/**", "./src/features/ask/server/data/guide.md", "./models/**", ...ONNX],
+    "/api/search": [
+      "./src/features/embeddings/server/vectors/**",
+      "./src/features/ask/server/data/guide.md",
+      "./models/**",
+      ...ONNX,
+    ],
+    "/api/ask": [
+      "./src/features/embeddings/server/vectors/**",
+      "./src/features/ask/server/data/guide.md",
+      "./models/**",
+      ...ONNX,
+    ],
   },
   // transformers.js pulls in sharp for image models. This app only embeds text.
   outputFileTracingExcludes: {

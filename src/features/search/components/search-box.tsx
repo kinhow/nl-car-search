@@ -32,7 +32,10 @@ export function SearchBox() {
               autoComplete="off"
               enterKeyHint="search"
             />
-            <button type="submit" className="rounded-lg bg-sign-ink px-6 py-3 text-base font-bold text-sign hover:bg-sign-ink/90">
+            <button
+              type="submit"
+              className="rounded-lg bg-sign-ink px-6 py-3 text-base font-bold text-sign hover:bg-sign-ink/90"
+            >
               Search
             </button>
           </div>

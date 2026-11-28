@@ -46,7 +46,10 @@ describe("search store", () => {
   });
 
   it("shows the server's error message", async () => {
-    fakeFetch([() => Promise.resolve(new Response(JSON.stringify({ error: "Search failed. Please try again." }), { status: 500 }))]);
+    fakeFetch([
+      () =>
+        Promise.resolve(new Response(JSON.stringify({ error: "Search failed. Please try again." }), { status: 500 })),
+    ]);
     await useSearchStore.getState().search({ query: "Myvi" });
     expect(useSearchStore.getState().error).toBe("Search failed. Please try again.");
   });
@@ -83,9 +86,22 @@ describe("search store", () => {
 
   it("opens and closes the Ask dialog for a listing", () => {
     const listing: ListingCard = {
-      id: "L0002", title: "2020 Honda Jazz 1.5", make: "Honda", model: "Jazz", year: 2020, price: 34200, mileage: 79000,
-      transmission: "auto", fuel: "petrol", body: "hatchback", seats: 5, cc: 1500, colour: "Blue",
-      state: "Kuala Lumpur", area: "Wangsa Maju", description: "",
+      id: "L0002",
+      title: "2020 Honda Jazz 1.5",
+      make: "Honda",
+      model: "Jazz",
+      year: 2020,
+      price: 34200,
+      mileage: 79000,
+      transmission: "auto",
+      fuel: "petrol",
+      body: "hatchback",
+      seats: 5,
+      cc: 1500,
+      colour: "Blue",
+      state: "Kuala Lumpur",
+      area: "Wangsa Maju",
+      description: "",
     };
     useSearchStore.getState().openAsk(listing);
     expect(useSearchStore.getState().asking).toBe(listing);

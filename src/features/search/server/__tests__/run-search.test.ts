@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { savedSearch } from "@/features/search/server/saved-searches";
+import { EMPTY_FILTERS, type ParsedQuery, SearchResponseSchema } from "@/features/search/schemas";
 import { clearCache, setCached } from "@/features/search/server/query-cache";
 import { runSearch } from "@/features/search/server/run-search";
-import { EMPTY_FILTERS, SearchResponseSchema, type ParsedQuery } from "@/features/search/schemas";
+import { savedSearch } from "@/features/search/server/saved-searches";
 
 // Demo mode makes no LLM calls, so these tests run the real pipeline for free.
 // The queries have no preference, so the embedding model never loads.
@@ -23,7 +23,14 @@ describe("runSearch", () => {
   });
 
   it("uses a cached result before the fast path", async () => {
-    const parsed: ParsedQuery = { ...EMPTY_FILTERS, make: "Honda", semantic_query: null, needs_clarification: false, clarifying_question: null, unsupported: [] };
+    const parsed: ParsedQuery = {
+      ...EMPTY_FILTERS,
+      make: "Honda",
+      semantic_query: null,
+      needs_clarification: false,
+      clarifying_question: null,
+      unsupported: [],
+    };
     setCached("Myvi kat Cheras bawah 45k", parsed);
     const r = await runSearch({ query: "myvi kat cheras BAWAH 45k" });
     expect(r.mode).toBe("cached");

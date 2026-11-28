@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { fastPath } from "@/features/search/server/fast-path";
 import { EMPTY_FILTERS } from "@/features/search/schemas";
+import { fastPath } from "@/features/search/server/fast-path";
 
 describe("fastPath", () => {
   it("reads a simple Manglish query", () => {
     expect(fastPath("Myvi kat Cheras bawah 45k")).toEqual({
-      ...EMPTY_FILTERS, make: "Perodua", model: "Myvi", states: ["Kuala Lumpur"], price_max: 45000,
+      ...EMPTY_FILTERS,
+      make: "Perodua",
+      model: "Myvi",
+      states: ["Kuala Lumpur"],
+      price_max: 45000,
     });
   });
 

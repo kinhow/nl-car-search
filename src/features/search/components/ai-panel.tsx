@@ -22,7 +22,11 @@ export function AiPanel({ result }: { result: SearchResult }) {
     },
     { step: "Network and browser", how: "Request and response", ms: network },
   ];
-  const parsed = { ...setFilters(result.filters), semantic_query: result.semanticQuery, unsupported: result.unsupported };
+  const parsed = {
+    ...setFilters(result.filters),
+    semantic_query: result.semanticQuery,
+    unsupported: result.unsupported,
+  };
   return (
     <details className="group mt-3">
       <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-md py-1 text-sm font-semibold text-accent hover:underline [&::-webkit-details-marker]:hidden">

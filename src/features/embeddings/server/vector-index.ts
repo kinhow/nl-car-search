@@ -1,10 +1,10 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { EMBED_DIM, dot, embedQuery } from "@/features/embeddings/server/embeddings";
-import { loadGuide, type GuideChunk } from "@/features/ask/server/guide";
-import { LISTINGS } from "@/features/listings/server/listings";
+import { type GuideChunk, loadGuide } from "@/features/ask/server/guide";
+import { dot, EMBED_DIM, embedQuery } from "@/features/embeddings/server/embeddings";
 import type { Listing } from "@/features/listings/schemas";
+import { LISTINGS } from "@/features/listings/server/listings";
 
 // Vectors are precomputed by scripts/embed.ts and stored as raw Float32, in the
 // same order as listings.json and guide.md. 2,000 × 512 dims fits in memory, so
@@ -45,7 +45,13 @@ function vectorFor({ vecs, id }: { vecs: Map<string, Float32Array>; id: string }
 }
 
 /** Ranks already-filtered listings by similarity to a soft preference. */
-export async function rankBySimilarity({ candidates, semanticQuery }: { candidates: Listing[]; semanticQuery: string }) {
+export async function rankBySimilarity({
+  candidates,
+  semanticQuery,
+}: {
+  candidates: Listing[];
+  semanticQuery: string;
+}) {
   const q = await embedQuery(semanticQuery);
   const vecs = listingVectors();
   return candidates

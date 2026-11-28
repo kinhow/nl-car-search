@@ -52,6 +52,32 @@ export function sanitize(parsed: ParsedQuery): { filters: Filters; notes: string
 }
 
 function pickFilters(p: ParsedQuery): Filters {
-  const { make, model, body, transmission, fuel, price_min, price_max, year_min, year_max, mileage_max, seats_min, states } = p;
-  return { make, model, body, transmission, fuel, price_min, price_max, year_min, year_max, mileage_max, seats_min, states };
+  const {
+    make,
+    model,
+    body,
+    transmission,
+    fuel,
+    price_min,
+    price_max,
+    year_min,
+    year_max,
+    mileage_max,
+    seats_min,
+    states,
+  } = p;
+  return {
+    make,
+    model,
+    body,
+    transmission,
+    fuel,
+    price_min,
+    price_max,
+    year_min,
+    year_max,
+    mileage_max,
+    seats_min,
+    states,
+  };
 }

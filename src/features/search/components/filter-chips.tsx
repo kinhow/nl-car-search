@@ -5,8 +5,18 @@ import { type SearchResult, useSearchStore } from "../store";
 import { chipLabel } from "../utils/chip-label";
 
 const CHIP_ORDER: FilterKey[] = [
-  "make", "model", "body", "fuel", "transmission", "price_min", "price_max",
-  "year_min", "year_max", "mileage_max", "seats_min", "states",
+  "make",
+  "model",
+  "body",
+  "fuel",
+  "transmission",
+  "price_min",
+  "price_max",
+  "year_min",
+  "year_max",
+  "mileage_max",
+  "seats_min",
+  "states",
 ];
 
 /** One yellow chip for each filter, and an outlined chip for the preference. Each chip can be removed. */

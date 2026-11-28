@@ -9,7 +9,10 @@ export async function readApi<T>({ res, schema }: { res: Response; schema: z.Zod
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const err = ApiErrorSchema.safeParse(body);
-    return { ok: false, error: err.success ? err.data.error : `The server returned an error (${res.status}). Try again.` };
+    return {
+      ok: false,
+      error: err.success ? err.data.error : `The server returned an error (${res.status}). Try again.`,
+    };
   }
   const parsed = schema.safeParse(body);
   return parsed.success

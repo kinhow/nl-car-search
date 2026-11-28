@@ -5,7 +5,13 @@ import { clearCache, getCached, setCached } from "@/features/search/server/query
 describe("query cache", () => {
   it("matches a query with other case and spaces", () => {
     clearCache();
-    const p: ParsedQuery = { ...EMPTY_FILTERS, semantic_query: null, needs_clarification: false, clarifying_question: null, unsupported: [] };
+    const p: ParsedQuery = {
+      ...EMPTY_FILTERS,
+      semantic_query: null,
+      needs_clarification: false,
+      clarifying_question: null,
+      unsupported: [],
+    };
     setCached("Good for Grab", p);
     expect(getCached("  good  for GRAB ")).toBe(p);
     expect(getCached("good for taxi")).toBeNull();
@@ -13,7 +19,13 @@ describe("query cache", () => {
 
   it("keeps at most 500 queries and drops the one used longest ago", () => {
     clearCache();
-    const p: ParsedQuery = { ...EMPTY_FILTERS, semantic_query: null, needs_clarification: false, clarifying_question: null, unsupported: [] };
+    const p: ParsedQuery = {
+      ...EMPTY_FILTERS,
+      semantic_query: null,
+      needs_clarification: false,
+      clarifying_question: null,
+      unsupported: [],
+    };
     for (let i = 0; i < 500; i++) setCached(`q${i}`, p);
     getCached("q0"); // q0 is now the newest, so q1 is the oldest
     setCached("q500", p);

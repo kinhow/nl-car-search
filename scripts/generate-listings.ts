@@ -22,8 +22,19 @@ const between = (lo: number, hi: number) => lo + Math.floor(rand() * (hi - lo + 
 
 // Weighted towards the states where most listings are.
 const STATE_WEIGHTS: Record<string, number> = {
-  Selangor: 30, "Kuala Lumpur": 20, Johor: 12, Penang: 9, Perak: 6, "Negeri Sembilan": 4,
-  Melaka: 3, Pahang: 3, Kedah: 3, Kelantan: 2, Terengganu: 2, Sabah: 3, Sarawak: 3,
+  Selangor: 30,
+  "Kuala Lumpur": 20,
+  Johor: 12,
+  Penang: 9,
+  Perak: 6,
+  "Negeri Sembilan": 4,
+  Melaka: 3,
+  Pahang: 3,
+  Kedah: 3,
+  Kelantan: 2,
+  Terengganu: 2,
+  Sabah: 3,
+  Sarawak: 3,
 };
 const AREAS: Record<string, string[]> = {
   Selangor: ["Petaling Jaya", "Shah Alam", "Subang Jaya", "Klang", "Puchong", "Cyberjaya", "Rawang"],

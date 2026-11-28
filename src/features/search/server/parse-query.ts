@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { CATALOG, STATES } from "@/features/listings/catalog";
-import { ParsedQuerySchema, type ParsedQuery } from "@/features/search/schemas";
+import { type ParsedQuery, ParsedQuerySchema } from "@/features/search/schemas";
 
 export const PARSE_MODEL = "claude-haiku-5-5";
 
@@ -55,7 +55,9 @@ export interface ParseTiming {
 }
 
 /** Same as parseQuery, plus token usage for the eval's cost report and a timing split. */
-export async function parseQueryDetailed(query: string): Promise<{ output: ParsedQuery; usage: Anthropic.Usage; timing: ParseTiming }> {
+export async function parseQueryDetailed(
+  query: string,
+): Promise<{ output: ParsedQuery; usage: Anthropic.Usage; timing: ParseTiming }> {
   const t0 = performance.now();
   let tFirst: number | null = null;
   // A stream gives the same final message, and also tells us when the first token arrived.
@@ -70,7 +72,8 @@ export async function parseQueryDetailed(query: string): Promise<{ output: Parse
   const timing = { firstTokenMs: Math.round(first - t0), outputMs: Math.round(tEnd - first) };
 
   if (response.stop_reason === "refusal") throw new ParseError("The model declined this query.", "refusal");
-  if (!response.parsed_output) throw new ParseError(`No parsable output (stop_reason: ${response.stop_reason}).`, "unparsable");
+  if (!response.parsed_output)
+    throw new ParseError(`No parsable output (stop_reason: ${response.stop_reason}).`, "unparsable");
   return { output: response.parsed_output, usage: response.usage, timing };
 }
 
@@ -88,10 +91,14 @@ async function callModel({ query, onFirstToken }: { query: string; onFirstToken:
     });
     return await stream.finalMessage();
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) throw new ParseError("Anthropic API key is missing or invalid.", "auth");
-    if (err instanceof Anthropic.RateLimitError) throw new ParseError("Rate limited by the Anthropic API.", "rate_limit");
-    if (err instanceof Anthropic.APIConnectionError) throw new ParseError("Couldn't reach the Anthropic API.", "network");
-    if (err instanceof Anthropic.APIError) throw new ParseError(`Anthropic API error ${err.status}: ${err.message}`, "api");
+    if (err instanceof Anthropic.AuthenticationError)
+      throw new ParseError("Anthropic API key is missing or invalid.", "auth");
+    if (err instanceof Anthropic.RateLimitError)
+      throw new ParseError("Rate limited by the Anthropic API.", "rate_limit");
+    if (err instanceof Anthropic.APIConnectionError)
+      throw new ParseError("Couldn't reach the Anthropic API.", "network");
+    if (err instanceof Anthropic.APIError)
+      throw new ParseError(`Anthropic API error ${err.status}: ${err.message}`, "api");
     throw err;
   }
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import { useReducer } from "react";
-import { useSearchStore } from "@/features/search/store";
 import type { ListingCard } from "@/features/listings/schemas";
+import { useSearchStore } from "@/features/search/store";
 import { errorMessage } from "@/shared/utils/error-message";
 import { formatKm } from "@/shared/utils/format-km";
 import { formatRinggit } from "@/shared/utils/format-ringgit";
@@ -61,68 +61,72 @@ export function AskDialog({ listing }: { listing: ListingCard }) {
     >
       {/* The padding is on this inner box, so a click on it is not a click outside the dialog. */}
       <div className="p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold">{listing.title}</h2>
-          <p className="text-sm text-muted">
-            {formatRinggit(listing.price)}, {formatKm(listing.mileage)}, {listing.area}
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold">{listing.title}</h2>
+            <p className="text-sm text-muted">
+              {formatRinggit(listing.price)}, {formatKm(listing.mileage)}, {listing.area}
+            </p>
+          </div>
+          {/* A form with method="dialog" closes the dialog without script. */}
+          <form method="dialog">
+            <button
+              type="submit"
+              aria-label="Close"
+              className="rounded px-2 text-2xl leading-none text-muted hover:text-foreground"
+            >
+              ×
+            </button>
+          </form>
         </div>
-        {/* A form with method="dialog" closes the dialog without script. */}
-        <form method="dialog">
-          <button type="submit" aria-label="Close" className="rounded px-2 text-2xl leading-none text-muted hover:text-foreground">
-            ×
+        <form
+          className="mt-4 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void ask(state.question);
+          }}
+        >
+          <input
+            value={state.question}
+            onChange={(e) => dispatch({ type: "typed", question: e.target.value })}
+            placeholder="Ask anything about this car"
+            aria-label="Your question"
+            maxLength={300}
+            className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2"
+          />
+          <button
+            type="submit"
+            disabled={state.loading}
+            className="rounded-lg bg-sign px-4 py-2 font-bold text-sign-ink disabled:opacity-60"
+          >
+            {state.loading ? "Asking" : "Ask"}
           </button>
         </form>
-      </div>
-      <form
-        className="mt-4 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ask(state.question);
-        }}
-      >
-        <input
-          value={state.question}
-          onChange={(e) => dispatch({ type: "typed", question: e.target.value })}
-          placeholder="Ask anything about this car"
-          aria-label="Your question"
-          maxLength={300}
-          className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2"
-        />
-        <button
-          type="submit"
-          disabled={state.loading}
-          className="rounded-lg bg-sign px-4 py-2 font-bold text-sign-ink disabled:opacity-60"
-        >
-          {state.loading ? "Asking" : "Ask"}
-        </button>
-      </form>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {SUGGESTED.map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => void ask(s)}
-            className="rounded-md border border-border px-3 py-1 text-xs text-muted hover:border-kerb hover:text-foreground"
-          >
-            {s}
-          </button>
-        ))}
-      </div>
-      {state.error && (
-        <p role="alert" className="mt-4 text-sm text-warn">
-          {state.error}
-        </p>
-      )}
-      {state.loading && !state.answer && (
-        <div className="mt-5 space-y-2" aria-hidden="true">
-          <div className="skeleton h-3 w-full" />
-          <div className="skeleton h-3 w-5/6" />
-          <div className="skeleton h-3 w-2/3" />
+        <div className="mt-3 flex flex-wrap gap-2">
+          {SUGGESTED.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => void ask(s)}
+              className="rounded-md border border-border px-3 py-1 text-xs text-muted hover:border-kerb hover:text-foreground"
+            >
+              {s}
+            </button>
+          ))}
         </div>
-      )}
-      {state.answer && <AnswerCard answer={state.answer} stale={state.loading} />}
+        {state.error && (
+          <p role="alert" className="mt-4 text-sm text-warn">
+            {state.error}
+          </p>
+        )}
+        {state.loading && !state.answer && (
+          <div className="mt-5 space-y-2" aria-hidden="true">
+            <div className="skeleton h-3 w-full" />
+            <div className="skeleton h-3 w-5/6" />
+            <div className="skeleton h-3 w-2/3" />
+          </div>
+        )}
+        {state.answer && <AnswerCard answer={state.answer} stale={state.loading} />}
       </div>
     </dialog>
   );

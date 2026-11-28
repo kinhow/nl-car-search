@@ -6,7 +6,7 @@ import "server-only";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { env, pipeline, type FeatureExtractionPipeline } from "@huggingface/transformers";
+import { env, type FeatureExtractionPipeline, pipeline } from "@huggingface/transformers";
 
 export const EMBED_MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 export const EMBED_DIM = 384;

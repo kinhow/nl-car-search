@@ -2,11 +2,11 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { PARSE_MODEL } from "@/features/search/server/parse-query";
-import { LISTING_BY_ID } from "@/features/listings/server/listings";
-import { isDemo } from "@/shared/server/demo-mode";
 import type { AskResponse } from "@/features/ask/schemas";
 import { searchGuide } from "@/features/embeddings/server/vector-index";
+import { LISTING_BY_ID } from "@/features/listings/server/listings";
+import { PARSE_MODEL } from "@/features/search/server/parse-query";
+import { isDemo } from "@/shared/server/demo-mode";
 
 const AnswerSchema = z.object({
   grounded: z.boolean(),
@@ -24,14 +24,30 @@ Use only the sources given: the listing and the guide sections. Each source has 
 let _client: Anthropic | null = null;
 const client = () => (_client ??= new Anthropic());
 
-export async function askAboutListing({ listingId, question }: { listingId: string; question: string }): Promise<AskResponse> {
+export async function askAboutListing({
+  listingId,
+  question,
+}: {
+  listingId: string;
+  question: string;
+}): Promise<AskResponse> {
   const listing = LISTING_BY_ID.get(listingId);
   if (!listing) throw new Error(`Unknown listing ${listingId}`);
 
   const hits = await searchGuide(question, 3);
-  const retrieved = hits.map((h) => ({ id: `guide:${h.chunk.id}`, title: h.chunk.title, score: Number(h.score.toFixed(3)) }));
+  const retrieved = hits.map((h) => ({
+    id: `guide:${h.chunk.id}`,
+    title: h.chunk.title,
+    score: Number(h.score.toFixed(3)),
+  }));
   if (isDemo()) {
-    return { grounded: false, answer: "Demo mode: the AI answer is off. These guide sections match your question best.", citations: [], retrieved, demo: true };
+    return {
+      grounded: false,
+      answer: "Demo mode: the AI answer is off. These guide sections match your question best.",
+      citations: [],
+      retrieved,
+      demo: true,
+    };
   }
   const { traits: _hidden, ...facts } = listing;
   const sources = [
@@ -48,7 +64,12 @@ export async function askAboutListing({ listingId, question }: { listingId: stri
     output_config: { effort: "low", format: zodOutputFormat(AnswerSchema) },
   });
   if (response.stop_reason === "refusal" || !response.parsed_output) {
-    return { grounded: false, answer: "Sorry, I couldn't answer that. Try asking the seller directly.", citations: [], retrieved: [] };
+    return {
+      grounded: false,
+      answer: "Sorry, I couldn't answer that. Try asking the seller directly.",
+      citations: [],
+      retrieved: [],
+    };
   }
 
   const out = response.parsed_output;

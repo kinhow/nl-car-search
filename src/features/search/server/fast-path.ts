@@ -1,7 +1,7 @@
 import "server-only";
 import { BODY_TYPES, CATALOG, findModel, type State } from "@/features/listings/catalog";
-import { hasValue } from "@/features/search/utils/has-value";
 import { EMPTY_FILTERS, FILTER_KEYS, type Filters } from "@/features/search/schemas";
+import { hasValue } from "@/features/search/utils/has-value";
 
 // Fast path: read a simple query without the LLM.
 // It is strict on purpose. Every word must be one that it knows, or it returns
@@ -10,17 +10,45 @@ import { EMPTY_FILTERS, FILTER_KEYS, type Filters } from "@/features/search/sche
 // doesn't stock. `npm run eval:fastpath` checks it against the labelled queries.
 
 const PLACES: Record<string, State[]> = {
-  "kuala lumpur": ["Kuala Lumpur"], kl: ["Kuala Lumpur"], cheras: ["Kuala Lumpur"], kepong: ["Kuala Lumpur"], bangsar: ["Kuala Lumpur"],
-  selangor: ["Selangor"], pj: ["Selangor"], "petaling jaya": ["Selangor"], "shah alam": ["Selangor"], subang: ["Selangor"],
-  klang: ["Selangor"], puchong: ["Selangor"], cyberjaya: ["Selangor"], "klang valley": ["Selangor", "Kuala Lumpur"],
-  johor: ["Johor"], jb: ["Johor"], "johor bahru": ["Johor"],
-  penang: ["Penang"], "pulau pinang": ["Penang"], butterworth: ["Penang"],
-  perak: ["Perak"], ipoh: ["Perak"], "negeri sembilan": ["Negeri Sembilan"], seremban: ["Negeri Sembilan"],
-  melaka: ["Melaka"], pahang: ["Pahang"], kedah: ["Kedah"], kelantan: ["Kelantan"], terengganu: ["Terengganu"],
-  sabah: ["Sabah"], sarawak: ["Sarawak"],
+  "kuala lumpur": ["Kuala Lumpur"],
+  kl: ["Kuala Lumpur"],
+  cheras: ["Kuala Lumpur"],
+  kepong: ["Kuala Lumpur"],
+  bangsar: ["Kuala Lumpur"],
+  selangor: ["Selangor"],
+  pj: ["Selangor"],
+  "petaling jaya": ["Selangor"],
+  "shah alam": ["Selangor"],
+  subang: ["Selangor"],
+  klang: ["Selangor"],
+  puchong: ["Selangor"],
+  cyberjaya: ["Selangor"],
+  "klang valley": ["Selangor", "Kuala Lumpur"],
+  johor: ["Johor"],
+  jb: ["Johor"],
+  "johor bahru": ["Johor"],
+  penang: ["Penang"],
+  "pulau pinang": ["Penang"],
+  butterworth: ["Penang"],
+  perak: ["Perak"],
+  ipoh: ["Perak"],
+  "negeri sembilan": ["Negeri Sembilan"],
+  seremban: ["Negeri Sembilan"],
+  melaka: ["Melaka"],
+  pahang: ["Pahang"],
+  kedah: ["Kedah"],
+  kelantan: ["Kelantan"],
+  terengganu: ["Terengganu"],
+  sabah: ["Sabah"],
+  sarawak: ["Sarawak"],
 };
 
-const TRANSMISSION: Record<string, Filters["transmission"]> = { auto: "auto", automatic: "auto", automatik: "auto", manual: "manual" };
+const TRANSMISSION: Record<string, Filters["transmission"]> = {
+  auto: "auto",
+  automatic: "auto",
+  automatik: "auto",
+  manual: "manual",
+};
 // Words that carry no filter. "car" and "kereta" are here; "murah" (cheap) is not, because it is a preference.
 const FILLER = new Set(["in", "kat", "di", "near", "area", "kereta", "car", "used", "any", "a", "and", ",", "dan"]);
 const PRICE_MAX = new Set(["under", "below", "bawah", "max", "budget", "<"]);
@@ -28,7 +56,8 @@ const PRICE_MIN = new Set(["above", "atas"]);
 
 /** Phrases longest first, so "honda city" wins over "honda" and "klang valley" over "klang". */
 const PHRASES: { words: string[]; apply: (f: Filters) => boolean }[] = [];
-const add = (text: string, apply: (f: Filters) => boolean) => PHRASES.push({ words: text.toLowerCase().split(" "), apply });
+const add = (text: string, apply: (f: Filters) => boolean) =>
+  PHRASES.push({ words: text.toLowerCase().split(" "), apply });
 
 const setOnce = <K extends keyof Filters>(f: Filters, k: K, v: Filters[K]) => {
   if (f[k] != null && f[k] !== v) return false;
@@ -89,7 +118,10 @@ export function fastPath(query: string): Filters | null {
 
   outer: while (i < tokens.length) {
     const t = tokens[i];
-    if (FILLER.has(t)) { i++; continue; }
+    if (FILLER.has(t)) {
+      i++;
+      continue;
+    }
 
     if (PRICE_MAX.has(t) || PRICE_MIN.has(t)) {
       const p = readPrice(tokens, i + 1);
@@ -109,7 +141,9 @@ export function fastPath(query: string): Filters | null {
     // "2018 and above", "2018 onwards", "2018 or newer", "2018 ke atas"
     if (isYear(t)) {
       const rest = tokens.slice(i + 1, i + 3).join(" ");
-      const tail = ["and above", "or newer", "ke atas"].find((p) => rest === p) ?? (tokens[i + 1] === "onwards" ? "onwards" : null);
+      const tail =
+        ["and above", "or newer", "ke atas"].find((p) => rest === p) ??
+        (tokens[i + 1] === "onwards" ? "onwards" : null);
       if (!tail) return null;
       if (!setOnce(f, "year_min", Number(t))) return null;
       i += 1 + tail.split(" ").length;

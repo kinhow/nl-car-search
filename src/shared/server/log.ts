@@ -1,9 +1,15 @@
 import "server-only";
+
 // Structured logs: one JSON line for each event, so the function logs can be
 // searched by event name and by request id.
 type Level = "info" | "error";
 
-export function log({ level = "info", event, requestId, ...fields }: { level?: Level; event: string; requestId: string } & Record<string, unknown>) {
+export function log({
+  level = "info",
+  event,
+  requestId,
+  ...fields
+}: { level?: Level; event: string; requestId: string } & Record<string, unknown>) {
   const line = JSON.stringify({ level, event, requestId, time: new Date().toISOString(), ...fields });
   if (level === "error") console.error(line);
   else console.log(line);

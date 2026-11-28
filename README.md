@@ -34,20 +34,20 @@ Filters show as chips. Removing one re-runs the search without calling the LLM a
 
 Every change to a prompt, schema or model is measured, not eyeballed. `npm run eval` runs three suites against the real models; CI runs them on every push and posts the table to the job summary.
 
-| Suite | What it checks | How it's graded |
-|---|---|---|
-| **Query → filters** ([91 cases](evals/parse-cases.json)) | English, Malay, Manglish, vague queries, units traps ("50k km" isn't a price), cars the marketplace doesn't stock, prompt injection | Every one of 12 filters compared with a hand-written label. Filters the user didn't ask for count as errors. |
-| **Retrieval** ([24 cases](evals/retrieval-cases.json)) | Does "good for Grab driving" find e-hailing cars when no description says "Grab"? | Each listing has hidden ground-truth traits that are never embedded. Precision@10 against the random baseline. |
-| **Grounded answers** ([24 cases](evals/ask-cases.json)) | Road-tax calculations, guide facts, listing facts, unanswerable questions, injection | Deterministic checks: required values in the answer, required citations, `grounded` false when it should decline. |
+| Suite                                                    | What it checks                                                                                                                      | How it's graded                                                                                                   |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Query → filters** ([91 cases](evals/parse-cases.json)) | English, Malay, Manglish, vague queries, units traps ("50k km" isn't a price), cars the marketplace doesn't stock, prompt injection | Every one of 12 filters compared with a hand-written label. Filters the user didn't ask for count as errors.      |
+| **Retrieval** ([24 cases](evals/retrieval-cases.json))   | Does "good for Grab driving" find e-hailing cars when no description says "Grab"?                                                   | Each listing has hidden ground-truth traits that are never embedded. Precision@10 against the random baseline.    |
+| **Grounded answers** ([24 cases](evals/ask-cases.json))  | Road-tax calculations, guide facts, listing facts, unanswerable questions, injection                                                | Deterministic checks: required values in the answer, required citations, `grounded` false when it should decline. |
 
 <!-- RESULTS:START -->
 Run 2026-11-28, `claude-haiku-5-5`, local `paraphrase-multilingual-MiniLM-L12-v2` embeddings. Full table: [evals/results/summary.md](evals/results/summary.md).
 
-| Suite | Headline |
-|---|---|
-| Query → filters (93 queries) | **97.8% exact match**, 100% field accuracy, 0% made-up filters · Malay 94.1% · p50 1.5 s · $0.13 per 1,000 queries |
-| Retrieval (24 queries) | **80.0% precision@10**, 4.8× over random (English-only MiniLM: 60.4%) |
-| Grounded answers (24 questions) | **100% pass**: right answer + citations, every unanswerable question declined |
+| Suite                           | Headline                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Query → filters (93 queries)    | **97.8% exact match**, 100% field accuracy, 0% made-up filters · Malay 94.1% · p50 1.5 s · $0.13 per 1,000 queries |
+| Retrieval (24 queries)          | **80.0% precision@10**, 4.8× over random (English-only MiniLM: 60.4%)                                              |
+| Grounded answers (24 questions) | **100% pass**: right answer + citations, every unanswerable question declined                                      |
 <!-- RESULTS:END -->
 
 ## Demo mode
