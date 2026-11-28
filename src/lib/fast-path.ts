@@ -1,5 +1,6 @@
-import { BODY_TYPES, CATALOG, findModel, type BodyType, type State } from "@/data/catalog";
-import { EMPTY_FILTERS, type Filters } from "./types";
+import { BODY_TYPES, CATALOG, findModel, type State } from "@/data/catalog";
+import { hasValue } from "./filters";
+import { EMPTY_FILTERS, FILTER_KEYS, type Filters } from "./types";
 
 // Fast path: read a simple query without the LLM.
 // It is strict on purpose. Every word must be one that it knows, or it returns
@@ -50,7 +51,7 @@ for (const [place, states] of Object.entries(PLACES)) {
   });
 }
 for (const [word, t] of Object.entries(TRANSMISSION)) add(word, (f) => setOnce(f, "transmission", t));
-for (const b of BODY_TYPES) add(b, (f) => setOnce(f, "body", b as BodyType));
+for (const b of BODY_TYPES) add(b, (f) => setOnce(f, "body", b));
 PHRASES.sort((a, b) => b.words.length - a.words.length);
 
 /** "80k", "rm80k", "rm80,000", "80,000" → 80000. A bare "80" is not a price: it could mean RM80k or 80,000 km. */
@@ -124,7 +125,6 @@ export function fastPath(query: string): Filters | null {
     return null; // A word that the fast path doesn't know: let the LLM read it.
   }
 
-  if (f.make && f.model && !findModel(f.make, f.model)) return null;
-  const anyFilter = Object.values(f).some((v) => (Array.isArray(v) ? v.length > 0 : v != null));
-  return anyFilter ? f : null;
+  if (f.make && f.model && !findModel({ make: f.make, model: f.model })) return null;
+  return FILTER_KEYS.some((k) => hasValue(f[k])) ? f : null;
 }

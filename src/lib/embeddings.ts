@@ -37,7 +37,8 @@ export async function embed(texts: string[]): Promise<Float32Array[]> {
   for (let i = 0; i < texts.length; i += BATCH) {
     const batch = texts.slice(i, i + BATCH);
     const tensor = await ex(batch, { pooling: "mean", normalize: true });
-    const data = tensor.data as Float32Array;
+    const data = tensor.data;
+    if (!(data instanceof Float32Array)) throw new Error(`Expected float32 embeddings, got ${tensor.type}.`);
     for (let j = 0; j < batch.length; j++) out.push(data.slice(j * EMBED_DIM, (j + 1) * EMBED_DIM));
   }
   return out;

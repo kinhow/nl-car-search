@@ -1,9 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AskResponse } from "@/lib/ask";
+import type { z } from "zod";
+import { errorMessage } from "@/lib/errors";
 import { EXAMPLES } from "@/lib/examples";
-import type { FilterKey, Filters, ListingCard, SearchMode, SearchResponse } from "@/lib/types";
+import { clearFilter, hasValue } from "@/lib/filters";
+import {
+  ApiErrorSchema,
+  AskResponseSchema,
+  SearchResponseSchema,
+  type AskResponse,
+  type FilterKey,
+  type Filters,
+  type ListingCard,
+  type SearchMode,
+  type SearchResponse,
+} from "@/lib/types";
 
 const rm = (n: number) => `RM${n.toLocaleString("en-MY")}`;
 const km = (n: number) => `${n.toLocaleString("en-MY")} km`;
@@ -11,20 +23,24 @@ const secs = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(2)
 const GITHUB_EVALS = "https://github.com/kinhow/nl-car-search/blob/main/evals/results/summary.md";
 
 function chipLabel(key: FilterKey, f: Filters): string | null {
-  const v = f[key];
-  if (v == null || (Array.isArray(v) && v.length === 0)) return null;
+  if (!hasValue(f[key])) return null;
   switch (key) {
-    case "price_min": return `From ${rm(v as number)}`;
-    case "price_max": return `Up to ${rm(v as number)}`;
-    case "year_min": return `${v} or newer`;
-    case "year_max": return `${v} or older`;
-    case "mileage_max": return `Under ${km(v as number)}`;
-    case "seats_min": return `${v}+ seats`;
-    case "transmission": return v === "auto" ? "Automatic" : "Manual";
-    case "fuel": return v === "ev" ? "Electric" : capital(String(v));
-    case "body": return v === "suv" || v === "mpv" ? String(v).toUpperCase() : capital(String(v));
-    case "states": return (v as string[]).join(", ");
-    default: return String(v);
+    case "make": return f.make;
+    case "model": return f.model;
+    case "price_min": return f.price_min == null ? null : `From ${rm(f.price_min)}`;
+    case "price_max": return f.price_max == null ? null : `Up to ${rm(f.price_max)}`;
+    case "year_min": return `${f.year_min} or newer`;
+    case "year_max": return `${f.year_max} or older`;
+    case "mileage_max": return f.mileage_max == null ? null : `Under ${km(f.mileage_max)}`;
+    case "seats_min": return `${f.seats_min}+ seats`;
+    case "transmission": return f.transmission === "auto" ? "Automatic" : "Manual";
+    case "fuel": return f.fuel === "ev" ? "Electric" : f.fuel && capital(f.fuel);
+    case "body": return f.body === "suv" || f.body === "mpv" ? f.body.toUpperCase() : f.body && capital(f.body);
+    case "states": return f.states.join(", ");
+    default: {
+      const _exhaustive: never = key;
+      return _exhaustive;
+    }
   }
 }
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -50,6 +66,18 @@ const MODE_HELP: Record<SearchMode, string> = {
 };
 
 type Result = SearchResponse & { clientMs: number };
+
+/** Reads an API response. The body is outside data, so it is parsed before the page uses it. */
+async function readApi<T>({ res, schema }: { res: Response; schema: z.ZodType<T> }): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  // A gateway error page (a timeout, for example) is not JSON, so the body can be null.
+  const body: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = ApiErrorSchema.safeParse(body);
+    return { ok: false, error: err.success ? err.data.error : `The server returned an error (${res.status}). Try again.` };
+  }
+  const parsed = schema.safeParse(body);
+  return parsed.success ? { ok: true, data: parsed.data } : { ok: false, error: "The server sent an answer that the page cannot read. Reload the page and try again." };
+}
 type SearchBody = { query: string; filters?: Filters; semanticQuery?: string | null };
 type EvalFigure = { label: string; value: string; detail: string };
 
@@ -78,12 +106,14 @@ export function SearchApp({ evals }: { evals: EvalFigure[] }) {
         body: JSON.stringify(body),
         signal: ctrl.signal,
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "The search failed. Try again.");
-      setData({ ...json, clientMs: Math.round(performance.now() - t0) });
+      const out = await readApi({ res, schema: SearchResponseSchema });
+      if (ctrl.signal.aborted) return;
+      if (out.ok) setData({ ...out.data, clientMs: Math.round(performance.now() - t0) });
+      else setError(out.error);
     } catch (e) {
-      if ((e as Error).name === "AbortError") return;
-      setError((e as Error).message);
+      // A newer search stopped this one: nothing to show.
+      if (ctrl.signal.aborted) return;
+      setError(`The search did not reach the server (${errorMessage(e)}). Check your connection and try again.`);
     } finally {
       if (inFlight.current === ctrl) {
         inFlight.current = null;
@@ -123,9 +153,7 @@ export function SearchApp({ evals }: { evals: EvalFigure[] }) {
 
   function removeChip(key: FilterKey) {
     if (!data) return;
-    const filters = { ...data.filters, [key]: key === "states" ? [] : null } as Filters;
-    if (key === "make") filters.model = null;
-    search({ query: data.query, filters, semanticQuery: data.semanticQuery });
+    search({ query: data.query, filters: clearFilter({ filters: data.filters, key }), semanticQuery: data.semanticQuery });
   }
 
   return (
@@ -272,8 +300,12 @@ function AiPanel({ data }: { data: Result }) {
   const network = Math.max(0, data.clientMs - t.total);
   const rows: { step: string; how: string; ms: number; sub?: boolean }[] = [
     { step: "Read the query", how: MODE_LABEL[data.mode], ms: t.parse },
-    ...(t.firstToken != null ? [{ step: "First token from Claude", how: "Network and prompt", ms: t.firstToken, sub: true }] : []),
-    ...(t.output != null ? [{ step: "Claude writes the filters", how: "JSON output", ms: t.output, sub: true }] : []),
+    ...(data.mode === "llm"
+      ? [
+          { step: "First token from Claude", how: "Network and prompt", ms: data.timingMs.firstToken, sub: true },
+          { step: "Claude writes the filters", how: "JSON output", ms: data.timingMs.output, sub: true },
+        ]
+      : []),
     { step: data.semanticQuery ? "Filter and rank by meaning" : "Filter and sort", how: data.semanticQuery ? "Local embeddings" : "Newest first", ms: t.rank },
     { step: "Network and browser", how: "Request and response", ms: network },
   ];
@@ -311,7 +343,7 @@ function AiPanel({ data }: { data: Result }) {
   );
 }
 
-const pickSet = (f: Filters) => Object.fromEntries(Object.entries(f).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : v != null)));
+const pickSet = (f: Filters) => Object.fromEntries(CHIP_ORDER.filter((k) => hasValue(f[k])).map((k) => [k, f[k]]));
 
 function ResultGrid({ results, onAsk }: { results: Result["results"]; onAsk: (l: ListingCard) => void }) {
   const scores = results.map((r) => r.score).filter((s): s is number => s != null);
@@ -450,11 +482,11 @@ function AskPanel({ listing, onClose }: { listing: ListingCard; onClose: () => v
     setError(null);
     try {
       const res = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ listingId: listing.id, question: q }) });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "No answer came back. Try again.");
-      setAnswer(json);
+      const out = await readApi({ res, schema: AskResponseSchema });
+      if (out.ok) setAnswer(out.data);
+      else setError(out.error);
     } catch (e) {
-      setError((e as Error).message);
+      setError(`The question did not reach the server (${errorMessage(e)}). Check your connection and try again.`);
     } finally {
       setLoading(false);
     }

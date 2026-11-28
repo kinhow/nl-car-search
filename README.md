@@ -94,6 +94,8 @@ src/lib/search.ts        filtering, sorting, keyword fallback
 src/lib/vector-index.ts  in-memory vectors, semantic ranking, guide retrieval
 src/lib/ask.ts           grounded answers with citations
 src/lib/run-search.ts    the full pipeline, shared by the API route and the evals
+src/lib/types.ts         Zod schemas; every type comes from one, and outside data is parsed with them
+src/lib/log.ts           structured JSON log lines with a request id
 src/data/                catalog, synthetic listings, buyer's guide, vectors
 evals/                   labelled cases, runner, latest results
 ```

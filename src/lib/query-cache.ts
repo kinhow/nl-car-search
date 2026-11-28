@@ -20,7 +20,10 @@ export function setCached(query: string, parsed: ParsedQuery) {
   const key = demoKey(query);
   cache.delete(key);
   cache.set(key, parsed);
-  if (cache.size > MAX) cache.delete(cache.keys().next().value!);
+  if (cache.size > MAX) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
+  }
 }
 
 export const clearCache = () => cache.clear();

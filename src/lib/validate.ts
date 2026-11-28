@@ -13,7 +13,7 @@ export function sanitize(parsed: ParsedQuery): { filters: Filters; notes: string
   if (f.model) {
     const entry = CATALOG.find((c) => c.model === f.model);
     if (entry && !f.make) f.make = entry.make;
-    if (f.make && !findModel(f.make, f.model)) {
+    if (f.make && !findModel({ make: f.make, model: f.model })) {
       notes.push(`"${f.make} ${f.model}" isn't a real combination, so the model filter was dropped.`);
       f.model = null;
     }

@@ -1,8 +1,9 @@
 import listingsJson from "@/data/listings.json";
 import { CATALOG, STATES } from "@/data/catalog";
-import { EMPTY_FILTERS, type Filters, type Listing, type ListingCard } from "./types";
+import { EMPTY_FILTERS, ListingSchema, type Filters, type Listing, type ListingCard } from "./types";
 
-export const LISTINGS = listingsJson as Listing[];
+// Parsed once when the module loads, so a listings.json that doesn't match the schema fails at once, with the field named.
+export const LISTINGS: Listing[] = ListingSchema.array().parse(listingsJson);
 export const LISTING_BY_ID = new Map(LISTINGS.map((l) => [l.id, l]));
 
 export function applyFilters(listings: Listing[], f: Filters): Listing[] {

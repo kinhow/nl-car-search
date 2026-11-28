@@ -4,6 +4,7 @@ import { z } from "zod";
 import { PARSE_MODEL } from "./parse-query";
 import { LISTING_BY_ID } from "./search";
 import { isDemo } from "./demo";
+import type { AskResponse } from "./types";
 import { searchGuide } from "./vector-index";
 
 const AnswerSchema = z.object({
@@ -11,14 +12,6 @@ const AnswerSchema = z.object({
   answer: z.string(),
   citations: z.array(z.string()),
 });
-
-export interface AskResponse {
-  grounded: boolean;
-  answer: string;
-  citations: { id: string; title: string }[];
-  retrieved: { id: string; title: string; score: number }[];
-  demo?: boolean;
-}
 
 const SYSTEM = `You answer a buyer's question about one used-car listing on a Malaysian marketplace.
 Use only the sources given: the listing and the guide sections. Each source has an id.
@@ -30,7 +23,7 @@ Use only the sources given: the listing and the guide sections. Each source has 
 let _client: Anthropic | null = null;
 const client = () => (_client ??= new Anthropic());
 
-export async function askAboutListing(listingId: string, question: string): Promise<AskResponse> {
+export async function askAboutListing({ listingId, question }: { listingId: string; question: string }): Promise<AskResponse> {
   const listing = LISTING_BY_ID.get(listingId);
   if (!listing) throw new Error(`Unknown listing ${listingId}`);
 
@@ -60,7 +53,10 @@ export async function askAboutListing(listingId: string, question: string): Prom
   const out = response.parsed_output;
   // Keep only citations that point at sources we actually sent.
   const byId = new Map(sources.map((s) => [s.id, s]));
-  const citations = [...new Set(out.citations)].filter((id) => byId.has(id)).map((id) => ({ id, title: byId.get(id)!.title }));
+  const citations = [...new Set(out.citations)].flatMap((id) => {
+    const source = byId.get(id);
+    return source ? [{ id, title: source.title }] : [];
+  });
   return {
     grounded: out.grounded && citations.length > 0,
     answer: out.answer,

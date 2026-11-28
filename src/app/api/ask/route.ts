@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { askAboutListing } from "@/lib/ask";
+import { errorFields, log, requestIdOf } from "@/lib/log";
 import { LISTING_BY_ID } from "@/lib/search";
 
 const Body = z.object({
@@ -11,9 +12,9 @@ export async function POST(req: Request) {
   const body = Body.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Send { listingId, question }." }, { status: 400 });
   try {
-    return Response.json(await askAboutListing(body.data.listingId, body.data.question));
+    return Response.json(await askAboutListing(body.data));
   } catch (err) {
-    console.error("ask failed", err);
+    log({ level: "error", event: "ask_failed", requestId: requestIdOf(req), listingId: body.data.listingId, ...errorFields(err) });
     return Response.json({ error: "Couldn't answer right now. Please try again." }, { status: 500 });
   }
 }
