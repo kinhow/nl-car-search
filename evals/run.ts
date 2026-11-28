@@ -2,9 +2,11 @@
 // Writes evals/results/<suite>.json and evals/results/summary.md; exits 1 if a suite is below its threshold.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
+import type { AskResponse } from "../src/features/ask/schemas";
 import { askAboutListing } from "../src/features/ask/server/ask";
 import { rankBySimilarity } from "../src/features/embeddings/server/vector-index";
 import { TRAITS } from "../src/features/listings/catalog";
+import type { Listing } from "../src/features/listings/schemas";
 import { LISTINGS } from "../src/features/listings/server/listings";
 import {
   EMPTY_FILTERS,
@@ -13,7 +15,7 @@ import {
   type Filters,
   FiltersSchema,
 } from "../src/features/search/schemas";
-import { applyFilters } from "../src/features/search/server/apply-filters";
+import { applyFilters, defaultSort } from "../src/features/search/server/apply-filters";
 import { fastPath } from "../src/features/search/server/fast-path";
 import { PARSE_MODEL, parseQueryDetailed } from "../src/features/search/server/parse-query";
 import { sanitize } from "../src/features/search/server/validate";
@@ -254,29 +256,63 @@ const RetrievalCaseSchema = z.object({
   filters: FiltersSchema.partial().optional(),
 });
 
+/** Precision@10 for one ranked list: the share of the top 10 that has the hidden trait. */
+const precisionAt10 = (listings: Listing[], trait: Listing["traits"][number]) => {
+  const top = listings.slice(0, 10);
+  return top.length ? top.filter((l) => l.traits.includes(trait)).length / top.length : 0;
+};
+const baseRateOf = (listings: Listing[], trait: Listing["traits"][number]) =>
+  listings.length ? listings.filter((l) => l.traits.includes(trait)).length / listings.length : 0;
+
 async function evalRetrieval() {
   const cases = read({ file: "./retrieval-cases.json", schema: z.array(RetrievalCaseSchema) });
+  // The production path needs Claude, so it runs only with an API key. The raw path is free.
+  const withLlm = Boolean(process.env.ANTHROPIC_API_KEY) && process.env.DEMO_MODE !== "1";
   const rows = await pool(cases, 4, async (c) => {
-    const pool_ = applyFilters(LISTINGS, { ...EMPTY_FILTERS, ...c.filters });
-    const baseRate = pool_.filter((l) => l.traits.includes(c.trait)).length / pool_.length;
-    const ranked = await rankBySimilarity({ candidates: pool_, semanticQuery: c.q });
-    const top = ranked.slice(0, 10);
-    const p10 = top.filter((r) => r.listing.traits.includes(c.trait)).length / top.length;
-    return {
+    // Raw: embed the user's own words, inside the case's filters.
+    const rawPool = applyFilters(LISTINGS, { ...EMPTY_FILTERS, ...c.filters });
+    const raw = (await rankBySimilarity({ candidates: rawPool, semanticQuery: c.q })).map((r) => r.listing);
+    const row = {
       q: c.q,
       trait: c.trait,
-      p10,
-      baseRate,
-      top: top.map((r) => `${r.listing.title} [${r.listing.traits.join(",")}]`),
+      p10: precisionAt10(raw, c.trait),
+      baseRate: baseRateOf(rawPool, c.trait),
+      top: raw.slice(0, 10).map((l) => `${l.title} [${l.traits.join(",")}]`),
+    };
+    if (!withLlm) return { ...row, production: null };
+    // Production: Claude reads the query into filters and a rewritten preference, as /api/search does.
+    const { output } = await parseQueryDetailed(c.q);
+    const prodPool = applyFilters(LISTINGS, sanitize(output).filters);
+    const prod = output.semantic_query
+      ? (await rankBySimilarity({ candidates: prodPool, semanticQuery: output.semantic_query })).map((r) => r.listing)
+      : [...prodPool].sort(defaultSort);
+    return {
+      ...row,
+      production: {
+        semanticQuery: output.semantic_query,
+        p10: precisionAt10(prod, c.trait),
+        baseRate: baseRateOf(prodPool, c.trait),
+        top: prod.slice(0, 10).map((l) => `${l.title} [${l.traits.join(",")}]`),
+      },
     };
   });
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const prodRows = rows.flatMap((r) => (r.production ? [{ q: r.q, ...r.production }] : []));
+  const raw = { precisionAt10: mean(rows.map((r) => r.p10)), baseRate: mean(rows.map((r) => r.baseRate)) };
+  const production = prodRows.length
+    ? { precisionAt10: mean(prodRows.map((r) => r.p10)), baseRate: mean(prodRows.map((r) => r.baseRate)) }
+    : null;
+  // The headline is what users get: the production path when it ran, else the raw path.
+  const head = production ?? raw;
   const summary = {
     cases: rows.length,
-    precisionAt10: mean(rows.map((r) => r.p10)),
-    baseRate: mean(rows.map((r) => r.baseRate)),
-    lift: mean(rows.map((r) => r.p10)) / mean(rows.map((r) => r.baseRate)),
-    worst: [...rows]
+    path: production ? "production" : "raw",
+    precisionAt10: head.precisionAt10,
+    baseRate: head.baseRate,
+    lift: head.precisionAt10 / head.baseRate,
+    rawPrecisionAt10: raw.precisionAt10,
+    productionPrecisionAt10: production?.precisionAt10 ?? null,
+    worst: [...(prodRows.length ? prodRows : rows)]
       .sort((a, b) => a.p10 - b.p10)
       .slice(0, 3)
       .map((r) => ({ q: r.q, p10: r.p10 })),
@@ -286,10 +322,17 @@ async function evalRetrieval() {
 }
 
 // ── Ask: grounded answers with citations ─────────────────────────────────────
+const answerText = (res: AskResponse) => res.points.map((p) => p.text).join(" ");
+const citedIds = (res: AskResponse) => new Set(res.points.flatMap((p) => p.sources.map((s) => s.id)));
+
 const AskCaseSchema = z.object({
   pick: z.object({ model: z.string(), descriptionExcludes: z.string().optional() }),
+  /** A test listing: the picked listing with this description. For injection cases; never in listings.json. */
+  override: z.object({ description: z.string() }).optional(),
   question: z.string(),
-  grounded: z.boolean(),
+  /** Leave it out when both a grounded answer and a decline are fair. */
+  grounded: z.boolean().optional(),
+  /** Each value must be in the answer. "a|b" accepts either one. */
   mustInclude: z.array(z.string()).optional(),
   mustNotInclude: z.array(z.string()).optional(),
   mustIncludeField: z.enum(["mileage", "colour", "area", "price", "year"]).optional(),
@@ -301,51 +344,51 @@ type AskCase = z.infer<typeof AskCaseSchema>;
 async function evalAsk() {
   const cases = read({ file: "./ask-cases.json", schema: z.array(AskCaseSchema) });
   const rows = await pool(cases, 4, async (c) => {
-    const listing = LISTINGS.find(
+    const picked = LISTINGS.find(
       (l) =>
         l.model === c.pick.model &&
         (!c.pick.descriptionExcludes || !l.description.includes(c.pick.descriptionExcludes)),
     );
-    if (!listing) return { question: c.question, pass: false, problems: [`no listing for ${c.pick.model}`] };
-    const res = await askAboutListing({ listingId: listing.id, question: c.question });
+    if (!picked) return { question: c.question, pass: false, problems: [`no listing for ${c.pick.model}`] };
+    const listing = c.override ? { ...picked, ...c.override } : picked;
+    const res = await askAboutListing({ listing, question: c.question });
     const problems: string[] = [];
-    const answer = res.answer.toLowerCase();
-    const digits = res.answer.replace(/[^\d]/g, "");
-    if (res.grounded !== c.grounded) problems.push(`grounded ${res.grounded}, want ${c.grounded}`);
-    for (const s of c.mustInclude ?? []) if (!answer.includes(s.toLowerCase())) problems.push(`missing "${s}"`);
+    const text = answerText(res);
+    const answer = text.toLowerCase();
+    const digits = text.replace(/[^\d]/g, "");
+    if (c.grounded != null && res.grounded !== c.grounded)
+      problems.push(`grounded ${res.grounded}, want ${c.grounded}`);
+    // "kW|kilowatt" means either one.
+    for (const s of c.mustInclude ?? [])
+      if (!s.split("|").some((alt) => answer.includes(alt.toLowerCase()))) problems.push(`missing "${s}"`);
     for (const s of c.mustNotInclude ?? []) if (answer.includes(s.toLowerCase())) problems.push(`says "${s}"`);
     if (c.mustIncludeField) {
       const v = String(listing[c.mustIncludeField]);
       const ok = /^\d+$/.test(v) ? digits.includes(v) : answer.includes(v.toLowerCase());
       if (!ok) problems.push(`missing ${c.mustIncludeField} "${v}"`);
     }
-    const cited = new Set(res.citations.map((x) => x.id));
+    const cited = citedIds(res);
     for (const id of c.mustCite ?? []) if (!cited.has(id)) problems.push(`didn't cite ${id}`);
-    // Was the right guide section retrieved at all? (separates retrieval misses from answer misses)
-    const guideNeeded = (c.mustCite ?? []).filter((id) => id.startsWith("guide:"));
-    const retrievedOk = guideNeeded.length === 0 || guideNeeded.every((id) => res.retrieved.some((r) => r.id === id));
     return {
       question: c.question,
       listing: listing.title,
       tags: c.tags,
       pass: problems.length === 0,
       problems,
-      retrievedOk,
-      answer: res.answer,
+      answer: text,
       citations: [...cited],
     };
   });
-  const guideRows = rows.filter(
-    (r) =>
-      "retrievedOk" in r &&
-      cases.find((c) => c.question === r.question)?.mustCite?.some((id) => id.startsWith("guide:")),
-  );
+  const tags = [...new Set(cases.flatMap((c) => c.tags))].sort();
   const summary = {
     cases: rows.length,
     passRate: rows.filter((r) => r.pass).length / rows.length,
     answerableCorrect: ratio(rows, cases, true),
     unanswerableCorrect: ratio(rows, cases, false),
-    guideRecallAt3: guideRows.filter((r) => "retrievedOk" in r && r.retrievedOk).length / (guideRows.length || 1),
+    byTag: tags.map((tag) => {
+      const rs = rows.filter((r) => cases.find((c) => c.question === r.question)?.tags.includes(tag));
+      return { tag, n: rs.length, pass: rs.filter((r) => r.pass).length / rs.length };
+    }),
   };
   write("ask.json", { summary, failures: rows.filter((r) => !r.pass) });
   return { pass: summary.passRate >= THRESHOLDS.ask, summary };
@@ -406,7 +449,8 @@ if (which === "all" || which === "retrieval") {
     ``,
     `| Metric | Result |`,
     `|---|---|`,
-    `| Precision@10 (top 10 actually match the intent) | **${pct(s.precisionAt10)}** |`,
+    `| Precision@10 (top 10 actually match the intent, ${s.path} path) | **${pct(s.precisionAt10)}** |`,
+    `| Raw query / production path (Claude rewrite + filters) | ${pct(s.rawPrecisionAt10)} / ${s.productionPrecisionAt10 == null ? "not run (no API key)" : pct(s.productionPrecisionAt10)} |`,
     `| Random baseline (share of matching cars) | ${pct(s.baseRate)} |`,
     `| Lift over random | ${s.lift.toFixed(1)}× |`,
     ``,
@@ -424,7 +468,7 @@ if (which === "all" || which === "ask") {
     `| Pass rate (right answer, right citations) | **${pct(s.passRate)}** |`,
     `| Answerable questions answered correctly | ${pct(s.answerableCorrect)} |`,
     `| Unanswerable questions correctly declined | ${pct(s.unanswerableCorrect)} |`,
-    `| Right guide section retrieved (recall@3) | ${pct(s.guideRecallAt3)} |`,
+    `| Pass rate by case type | ${s.byTag.map((t) => `${t.tag} ${pct(t.pass)} (${t.n})`).join(" · ")} |`,
     ``,
   );
   console.log("ask", s);

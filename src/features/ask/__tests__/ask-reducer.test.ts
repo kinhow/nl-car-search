@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { askReducer, INITIAL_ASK } from "@/features/ask/ask-reducer";
 import type { AskResponse } from "@/features/ask/schemas";
 
-const answer: AskResponse = { grounded: true, answer: "RM90 a year.", citations: [], retrieved: [] };
+const answer: AskResponse = { grounded: true, points: [{ text: "RM90 a year.", sources: [] }], retrieved: [] };
 
 describe("askReducer", () => {
   it("keeps the question as the buyer types it", () => {
