@@ -1,4 +1,4 @@
-import type { FilterKey, Filters } from "./types";
+import type { FilterKey, Filters } from "@/features/search/schemas";
 
 /** Filters without `key`. Removing the make also removes the model, because a model needs its make. */
 export function clearFilter({ filters, key }: { filters: Filters; key: FilterKey }): Filters {
@@ -9,5 +9,3 @@ export function clearFilter({ filters, key }: { filters: Filters; key: FilterKey
   if (key === "make") next.model = null;
   return next;
 }
-
-export const hasValue = (v: Filters[FilterKey]) => (Array.isArray(v) ? v.length > 0 : v != null);

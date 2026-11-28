@@ -1,3 +1,4 @@
+import "server-only";
 // Structured logs: one JSON line for each event, so the function logs can be
 // searched by event name and by request id.
 type Level = "info" | "error";

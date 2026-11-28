@@ -1,8 +1,8 @@
-// Generates src/data/listings.json: 2,000 synthetic Malaysian used-car listings.
+// Generates src/features/listings/data/listings.json: 2,000 synthetic Malaysian used-car listings.
 // Seeded, so every run produces the same file. Run: npm run data:generate
 import { writeFileSync } from "node:fs";
-import { CATALOG, STATES, type Trait } from "../src/data/catalog";
-import type { Listing } from "../src/lib/types";
+import { CATALOG, STATES, type Trait } from "../src/features/listings/catalog";
+import type { Listing } from "../src/features/listings/schemas";
 
 const COUNT = 2000;
 const THIS_YEAR = 2026;
@@ -152,5 +152,5 @@ for (let i = 0; i < COUNT; i++) {
   });
 }
 
-writeFileSync("src/data/listings.json", JSON.stringify(listings));
-console.log(`Wrote ${listings.length} listings to src/data/listings.json`);
+writeFileSync("src/features/listings/data/listings.json", JSON.stringify(listings));
+console.log(`Wrote ${listings.length} listings to src/features/listings/data/listings.json`);

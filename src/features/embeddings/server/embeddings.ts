@@ -1,3 +1,4 @@
+import "server-only";
 // Local embeddings with transformers.js: a small open model that runs inside the
 // app, so search by meaning costs nothing and needs no API key.
 // paraphrase-multilingual-MiniLM-L12-v2 covers English and Malay. On the

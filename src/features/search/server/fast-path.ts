@@ -1,6 +1,7 @@
-import { BODY_TYPES, CATALOG, findModel, type State } from "@/data/catalog";
-import { hasValue } from "./filters";
-import { EMPTY_FILTERS, FILTER_KEYS, type Filters } from "./types";
+import "server-only";
+import { BODY_TYPES, CATALOG, findModel, type State } from "@/features/listings/catalog";
+import { hasValue } from "@/features/search/utils/has-value";
+import { EMPTY_FILTERS, FILTER_KEYS, type Filters } from "@/features/search/schemas";
 
 // Fast path: read a simple query without the LLM.
 // It is strict on purpose. Every word must be one that it knows, or it returns

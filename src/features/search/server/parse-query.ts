@@ -1,7 +1,8 @@
+import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { CATALOG, STATES } from "@/data/catalog";
-import { ParsedQuerySchema, type ParsedQuery } from "./types";
+import { CATALOG, STATES } from "@/features/listings/catalog";
+import { ParsedQuerySchema, type ParsedQuery } from "@/features/search/schemas";
 
 export const PARSE_MODEL = "claude-haiku-5-5";
 

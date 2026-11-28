@@ -1,13 +1,17 @@
-import { isDemo, savedSearch } from "./demo";
-import { warmEmbeddings } from "./embeddings";
-import { errorMessage } from "./errors";
-import { fastPath } from "./fast-path";
-import { ParseError, parseQueryDetailed } from "./parse-query";
-import { getCached, setCached } from "./query-cache";
-import { LISTINGS, applyFilters, defaultSort, keywordFilters, toCard } from "./search";
-import { EMPTY_FILTERS, type OTHER_MODES, type Filters, type ParsedQuery, type SearchResponse } from "./types";
-import { sanitize } from "./validate";
-import { rankBySimilarity } from "./vector-index";
+import "server-only";
+import { isDemo } from "@/shared/server/demo-mode";
+import { savedSearch } from "@/features/search/server/saved-searches";
+import { warmEmbeddings } from "@/features/embeddings/server/embeddings";
+import { errorMessage } from "@/shared/utils/error-message";
+import { fastPath } from "@/features/search/server/fast-path";
+import { ParseError, parseQueryDetailed } from "@/features/search/server/parse-query";
+import { getCached, setCached } from "@/features/search/server/query-cache";
+import { LISTINGS, toCard } from "@/features/listings/server/listings";
+import { applyFilters, defaultSort } from "@/features/search/server/apply-filters";
+import { keywordFilters } from "@/features/search/server/keyword-search";
+import { EMPTY_FILTERS, type OTHER_MODES, type Filters, type ParsedQuery, type SearchResponse } from "@/features/search/schemas";
+import { sanitize } from "@/features/search/server/validate";
+import { rankBySimilarity } from "@/features/embeddings/server/vector-index";
 
 const PAGE = 24;
 

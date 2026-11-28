@@ -1,14 +1,15 @@
+import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { EMBED_DIM, dot, embedQuery } from "./embeddings";
-import { loadGuide, type GuideChunk } from "./guide";
-import { LISTINGS } from "./search";
-import type { Listing } from "./types";
+import { EMBED_DIM, dot, embedQuery } from "@/features/embeddings/server/embeddings";
+import { loadGuide, type GuideChunk } from "@/features/ask/server/guide";
+import { LISTINGS } from "@/features/listings/server/listings";
+import type { Listing } from "@/features/listings/schemas";
 
 // Vectors are precomputed by scripts/embed.ts and stored as raw Float32, in the
 // same order as listings.json and guide.md. 2,000 × 512 dims fits in memory, so
 // there's no vector database.
-const DIR = path.join(process.cwd(), "src/data/vectors");
+const DIR = path.join(process.cwd(), "src/features/embeddings/server/vectors");
 
 function loadMatrix(file: string, rows: number): Float32Array[] {
   const buf = readFileSync(path.join(DIR, file));

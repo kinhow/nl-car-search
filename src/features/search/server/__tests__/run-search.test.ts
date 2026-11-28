@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { savedSearch } from "./demo";
-import { clearCache, setCached } from "./query-cache";
-import { runSearch } from "./run-search";
-import { EMPTY_FILTERS, SearchResponseSchema, type ParsedQuery } from "./types";
+import { savedSearch } from "@/features/search/server/saved-searches";
+import { clearCache, setCached } from "@/features/search/server/query-cache";
+import { runSearch } from "@/features/search/server/run-search";
+import { EMPTY_FILTERS, SearchResponseSchema, type ParsedQuery } from "@/features/search/schemas";
 
 // Demo mode makes no LLM calls, so these tests run the real pipeline for free.
 // The queries have no preference, so the embedding model never loads.

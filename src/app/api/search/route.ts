@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { errorFields, log, requestIdOf } from "@/lib/log";
-import { runSearch } from "@/lib/run-search";
-import { FiltersSchema } from "@/lib/types";
+import { errorFields, log, requestIdOf } from "@/shared/server/log";
+import { runSearch } from "@/features/search/server/run-search";
+import { FiltersSchema } from "@/features/search/schemas";
 
 const Body = z.object({
   query: z.string().trim().min(1).max(300),

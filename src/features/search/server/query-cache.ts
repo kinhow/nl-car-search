@@ -1,5 +1,6 @@
-import { demoKey } from "./demo";
-import type { ParsedQuery } from "./types";
+import "server-only";
+import { normalizeQuery } from "@/features/search/normalize-query";
+import type { ParsedQuery } from "@/features/search/schemas";
 
 // Cached results: the same query gives the same filters, so a repeat skips the LLM.
 // In memory, so it costs nothing. Each server instance has its own copy, and a new
@@ -8,7 +9,7 @@ const MAX = 500;
 const cache = new Map<string, ParsedQuery>();
 
 export function getCached(query: string): ParsedQuery | null {
-  const key = demoKey(query);
+  const key = normalizeQuery(query);
   const hit = cache.get(key);
   if (!hit) return null;
   cache.delete(key);
@@ -17,7 +18,7 @@ export function getCached(query: string): ParsedQuery | null {
 }
 
 export function setCached(query: string, parsed: ParsedQuery) {
-  const key = demoKey(query);
+  const key = normalizeQuery(query);
   cache.delete(key);
   cache.set(key, parsed);
   if (cache.size > MAX) {

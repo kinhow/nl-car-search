@@ -79,23 +79,24 @@ npm run eval                    # all eval suites (needs keys)
 - **Haiku 5.5 at low effort.** Extraction is a narrow task. The eval shows whether a bigger model would be worth paying for.
 - **No vector database.** 2,000 vectors fit in 4 MB of memory. A database would add setup without improving the demo.
 - **Hidden traits for honest retrieval evals.** Descriptions imply traits ("fits a stroller and golf bag") without naming them, so retrieval has to work on meaning.
-- **Skip the LLM when it can't help.** A repeat query uses a cached result (in memory, free). A simple query where every word is a make, model, place, price or year takes the fast path (`src/lib/fast-path.ts`) and needs no LLM call. `npm run eval:fastpath` checks that every query it reads is an exact match. AI search time is mostly the first token (p50 978 ms of 1,447 ms), so a smaller output schema would save little.
+- **Skip the LLM when it can't help.** A repeat query uses a cached result (in memory, free). A simple query where every word is a make, model, place, price or year takes the fast path (`src/features/search/server/fast-path.ts`) and needs no LLM call. `npm run eval:fastpath` checks that every query it reads is an exact match. AI search time is mostly the first token (p50 978 ms of 1,447 ms), so a smaller output schema would save little.
 - **Model in the bundle.** `npm run build` downloads the embedding model into `models/` (118 MB, too big for git), and Vercel ships it, so a cold start doesn't download it. The model loads at the same time as the LLM call.
 - **Fails visibly.** If the LLM or embeddings fail, search falls back to keyword matching or year order, and the UI shows a note instead of an error.
 
 ## Project layout
 
+Code lives in feature folders. In a feature, `components/` is client code and `server/` is server code (each file starts with `import "server-only"`). There are no barrel files: each import names the real file.
+
 ```
-src/lib/parse-query.ts   query → filters (Claude, structured output)
-src/lib/fast-path.ts     simple queries → filters without the LLM
-src/lib/query-cache.ts   cached results for repeat queries
-src/lib/validate.ts      guardrails between the LLM and the index
-src/lib/search.ts        filtering, sorting, keyword fallback
-src/lib/vector-index.ts  in-memory vectors, semantic ranking, guide retrieval
-src/lib/ask.ts           grounded answers with citations
-src/lib/run-search.ts    the full pipeline, shared by the API route and the evals
-src/lib/types.ts         Zod schemas; every type comes from one, and outside data is parsed with them
-src/lib/log.ts           structured JSON log lines with a request id
-src/data/                catalog, synthetic listings, buyer's guide, vectors
-evals/                   labelled cases, runner, latest results
+src/app/                          routes: the page and the 2 API routes
+src/features/search/              query → filters → ranked listings
+  server/                         run-search (the pipeline), parse-query (Claude), fast-path,
+                                  query-cache, validate (guardrails), keyword-search, saved-searches
+  components/  utils/             the search UI, one component or helper for each file
+  schemas.ts   store.ts           Zod schemas for filters and responses; the zustand store
+src/features/ask/                 grounded answers about one listing, from the buyer's guide
+src/features/listings/            the catalog, the synthetic listings and their schema
+src/features/embeddings/server/   local embeddings, in-memory vectors, semantic ranking
+src/shared/                       code with no feature: logging, demo mode, formatters
+evals/                            labelled cases, runner, latest results
 ```

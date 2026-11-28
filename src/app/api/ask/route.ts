@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { askAboutListing } from "@/lib/ask";
-import { errorFields, log, requestIdOf } from "@/lib/log";
-import { LISTING_BY_ID } from "@/lib/search";
+import { askAboutListing } from "@/features/ask/server/ask";
+import { errorFields, log, requestIdOf } from "@/shared/server/log";
+import { LISTING_BY_ID } from "@/features/listings/server/listings";
 
 const Body = z.object({
   listingId: z.string().refine((id) => LISTING_BY_ID.has(id), "Unknown listing"),

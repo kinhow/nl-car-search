@@ -2,20 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { z } from "zod";
-import { errorMessage } from "@/lib/errors";
-import { EXAMPLES } from "@/lib/examples";
-import { clearFilter, hasValue } from "@/lib/filters";
-import {
-  ApiErrorSchema,
-  AskResponseSchema,
-  SearchResponseSchema,
-  type AskResponse,
-  type FilterKey,
-  type Filters,
-  type ListingCard,
-  type SearchMode,
-  type SearchResponse,
-} from "@/lib/types";
+import { errorMessage } from "@/shared/utils/error-message";
+import { EXAMPLES } from "@/features/search/examples";
+import { clearFilter } from "@/features/search/utils/clear-filter";
+import { hasValue } from "@/features/search/utils/has-value";
+import { ApiErrorSchema } from "@/shared/api-error";
+import { AskResponseSchema, type AskResponse } from "@/features/ask/schemas";
+import { SearchResponseSchema, type FilterKey, type Filters, type SearchMode, type SearchResponse } from "@/features/search/schemas";
+import type { ListingCard } from "@/features/listings/schemas";
 
 const rm = (n: number) => `RM${n.toLocaleString("en-MY")}`;
 const km = (n: number) => `${n.toLocaleString("en-MY")} km`;

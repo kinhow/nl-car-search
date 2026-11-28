@@ -1,3 +1,4 @@
+import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -8,7 +9,7 @@ export interface GuideChunk {
 }
 
 export function loadGuide(): GuideChunk[] {
-  const md = readFileSync(path.join(process.cwd(), "src/data/guide.md"), "utf8");
+  const md = readFileSync(path.join(process.cwd(), "src/features/ask/server/data/guide.md"), "utf8");
   return md
     .split(/^## /m)
     .slice(1)

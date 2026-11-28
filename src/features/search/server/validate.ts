@@ -1,5 +1,6 @@
-import { CATALOG, findModel } from "@/data/catalog";
-import { EMPTY_FILTERS, type Filters, type ParsedQuery } from "./types";
+import "server-only";
+import { CATALOG, findModel } from "@/features/listings/catalog";
+import { EMPTY_FILTERS, type Filters, type ParsedQuery } from "@/features/search/schemas";
 
 const THIS_YEAR = 2026;
 
@@ -53,8 +54,4 @@ export function sanitize(parsed: ParsedQuery): { filters: Filters; notes: string
 function pickFilters(p: ParsedQuery): Filters {
   const { make, model, body, transmission, fuel, price_min, price_max, year_min, year_max, mileage_max, seats_min, states } = p;
   return { make, model, body, transmission, fuel, price_min, price_max, year_min, year_max, mileage_max, seats_min, states };
-}
-
-export function hasAnyFilter(f: Filters) {
-  return Object.entries(f).some(([, v]) => (Array.isArray(v) ? v.length > 0 : v != null));
 }

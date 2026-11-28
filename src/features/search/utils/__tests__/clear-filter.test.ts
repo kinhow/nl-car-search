@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clearFilter } from "./filters";
-import { EMPTY_FILTERS, type Filters } from "./types";
+import { clearFilter } from "@/features/search/utils/clear-filter";
+import { EMPTY_FILTERS, type Filters } from "@/features/search/schemas";
 
 const f: Filters = { ...EMPTY_FILTERS, make: "Perodua", model: "Myvi", price_max: 45000, states: ["Selangor"] };
 

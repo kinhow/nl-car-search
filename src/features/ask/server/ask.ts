@@ -1,11 +1,12 @@
+import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { PARSE_MODEL } from "./parse-query";
-import { LISTING_BY_ID } from "./search";
-import { isDemo } from "./demo";
-import type { AskResponse } from "./types";
-import { searchGuide } from "./vector-index";
+import { PARSE_MODEL } from "@/features/search/server/parse-query";
+import { LISTING_BY_ID } from "@/features/listings/server/listings";
+import { isDemo } from "@/shared/server/demo-mode";
+import type { AskResponse } from "@/features/ask/schemas";
+import { searchGuide } from "@/features/embeddings/server/vector-index";
 
 const AnswerSchema = z.object({
   grounded: z.boolean(),

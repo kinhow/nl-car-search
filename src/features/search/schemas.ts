@@ -1,35 +1,9 @@
 import { z } from "zod";
-import { BODY_TYPES, FUELS, MAKES, MODELS, STATES, TRAITS, TRANSMISSIONS } from "@/data/catalog";
+import { BODY_TYPES, FUELS, MAKES, MODELS, STATES, TRANSMISSIONS } from "@/features/listings/catalog";
+import { ListingCardSchema } from "@/features/listings/schemas";
 
-// Each type here comes from a schema. Data from outside (JSON files, the LLM,
-// HTTP bodies) is parsed with these schemas where it comes in.
-
-/** What a buyer sees on a listing. */
-export const ListingCardSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  make: z.string(),
-  model: z.string(),
-  year: z.number(),
-  price: z.number(),
-  mileage: z.number(),
-  transmission: z.enum(TRANSMISSIONS),
-  fuel: z.enum(FUELS),
-  body: z.enum(BODY_TYPES),
-  seats: z.number(),
-  cc: z.number(),
-  colour: z.string(),
-  state: z.enum(STATES),
-  area: z.string(),
-  description: z.string(),
-});
-export type ListingCard = z.infer<typeof ListingCardSchema>;
-
-export const ListingSchema = ListingCardSchema.extend({
-  /** Hidden ground truth for the retrieval eval. Never shown to the model. */
-  traits: z.array(z.enum(TRAITS)),
-});
-export type Listing = z.infer<typeof ListingSchema>;
+// Each type here comes from a schema. Data from outside (the LLM, HTTP bodies,
+// saved searches) is parsed with these schemas where it comes in.
 
 /** What the LLM returns for a search query. Every field is nullable so the
  *  model can say "not mentioned" instead of guessing. */
@@ -115,17 +89,3 @@ export const SearchResponseSchema = z.discriminatedUnion("mode", [
   z.object({ ...SearchBase, mode: z.enum(OTHER_MODES), timingMs: TimingSchema }),
 ]);
 export type SearchResponse = z.infer<typeof SearchResponseSchema>;
-
-// ── /api/ask response ────────────────────────────────────────────────────────
-
-export const AskResponseSchema = z.object({
-  grounded: z.boolean(),
-  answer: z.string(),
-  citations: z.array(z.object({ id: z.string(), title: z.string() })),
-  retrieved: z.array(z.object({ id: z.string(), title: z.string(), score: z.number() })),
-  demo: z.boolean().optional(),
-});
-export type AskResponse = z.infer<typeof AskResponseSchema>;
-
-/** The body of every 4xx and 5xx response from the API routes. */
-export const ApiErrorSchema = z.object({ error: z.string() });

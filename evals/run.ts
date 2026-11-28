@@ -1,17 +1,18 @@
 // Eval runner. Usage: npm run eval [-- parse|retrieval|ask]
 // Writes evals/results/<suite>.json and evals/results/summary.md; exits 1 if a suite is below its threshold.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { parseQueryDetailed, PARSE_MODEL } from "../src/lib/parse-query";
-import { askAboutListing } from "../src/lib/ask";
-import { LISTINGS, applyFilters } from "../src/lib/search";
-import { rankBySimilarity } from "../src/lib/vector-index";
-import { sanitize } from "../src/lib/validate";
-import { fastPath } from "../src/lib/fast-path";
+import { parseQueryDetailed, PARSE_MODEL } from "../src/features/search/server/parse-query";
+import { askAboutListing } from "../src/features/ask/server/ask";
+import { LISTINGS } from "../src/features/listings/server/listings";
+import { applyFilters } from "../src/features/search/server/apply-filters";
+import { rankBySimilarity } from "../src/features/embeddings/server/vector-index";
+import { sanitize } from "../src/features/search/server/validate";
+import { fastPath } from "../src/features/search/server/fast-path";
+import { TRAITS } from "../src/features/listings/catalog";
+import { errorMessage } from "../src/shared/utils/error-message";
+import { hasValue } from "../src/features/search/utils/has-value";
+import { EMPTY_FILTERS, FILTER_KEYS, FiltersSchema, type FilterKey, type Filters } from "../src/features/search/schemas";
 import { z } from "zod";
-import { TRAITS } from "../src/data/catalog";
-import { errorMessage } from "../src/lib/errors";
-import { hasValue } from "../src/lib/filters";
-import { EMPTY_FILTERS, FILTER_KEYS, FiltersSchema, type FilterKey, type Filters } from "../src/lib/types";
 
 const THRESHOLDS = { parseExact: 0.85, parseField: 0.97, retrievalP10: 0.6, ask: 0.85 };
 // Haiku 5.5, USD per token (cache writes at 1.25×, reads at 0.1× input).
