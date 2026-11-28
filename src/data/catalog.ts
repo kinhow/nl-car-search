@@ -99,6 +99,6 @@ export const CATALOG: CatalogModel[] = [
 export const MAKES = [...new Set(CATALOG.map((c) => c.make))] as [string, ...string[]];
 export const MODELS = CATALOG.map((c) => c.model) as [string, ...string[]];
 
-export function findModel(make: string, model: string) {
+export function findModel({ make, model }: { make: string; model: string }) {
   return CATALOG.find((c) => c.make === make && c.model === model);
 }

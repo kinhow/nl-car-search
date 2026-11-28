@@ -37,12 +37,18 @@ function guideIndex() {
   return guide;
 }
 
+function vectorFor({ vecs, id }: { vecs: Map<string, Float32Array>; id: string }) {
+  const v = vecs.get(id);
+  if (!v) throw new Error(`No vector for listing ${id}. Run npm run data:embed.`);
+  return v;
+}
+
 /** Ranks already-filtered listings by similarity to a soft preference. */
-export async function rankBySimilarity(candidates: Listing[], semanticQuery: string) {
+export async function rankBySimilarity({ candidates, semanticQuery }: { candidates: Listing[]; semanticQuery: string }) {
   const q = await embedQuery(semanticQuery);
   const vecs = listingVectors();
   return candidates
-    .map((l) => ({ listing: l, score: dot(q, vecs.get(l.id)!) }))
+    .map((l) => ({ listing: l, score: dot(q, vectorFor({ vecs, id: l.id })) }))
     .sort((a, b) => b.score - a.score);
 }
 

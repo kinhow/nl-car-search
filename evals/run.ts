@@ -6,13 +6,20 @@ import { askAboutListing } from "../src/lib/ask";
 import { LISTINGS, applyFilters } from "../src/lib/search";
 import { rankBySimilarity } from "../src/lib/vector-index";
 import { sanitize } from "../src/lib/validate";
-import { EMPTY_FILTERS, FILTER_KEYS, type FilterKey, type Filters, type Listing } from "../src/lib/types";
+import { fastPath } from "../src/lib/fast-path";
+import { z } from "zod";
+import { TRAITS } from "../src/data/catalog";
+import { errorMessage } from "../src/lib/errors";
+import { hasValue } from "../src/lib/filters";
+import { EMPTY_FILTERS, FILTER_KEYS, FiltersSchema, type FilterKey, type Filters } from "../src/lib/types";
 
 const THRESHOLDS = { parseExact: 0.85, parseField: 0.97, retrievalP10: 0.6, ask: 0.85 };
 // Haiku 5.5, USD per token (cache writes at 1.25×, reads at 0.1× input).
 const PRICE = { in: 0.1e-6, out: 0.5e-6, cacheWrite: 0.125e-6, cacheRead: 0.01e-6 };
 
-const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(f, import.meta.url), "utf8"));
+/** Reads a case file and parses it, so a typo in a case fails here with the field named. */
+const read = <T>({ file, schema }: { file: string; schema: z.ZodType<T> }): T =>
+  schema.parse(JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8")));
 mkdirSync(new URL("./results/", import.meta.url), { recursive: true });
 const write = (f: string, data: unknown) => writeFileSync(new URL(`./results/${f}`, import.meta.url), typeof data === "string" ? data : JSON.stringify(data, null, 2));
 
@@ -31,24 +38,27 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const quantile = (xs: number[], q: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(q * xs.length))];
 
 // ── Parse: query → filters ───────────────────────────────────────────────────
-type Flag = boolean | "optional";
-interface ParseCase {
-  q: string;
-  expect: Partial<Filters>;
-  anyOf?: Partial<Filters>[];
-  semantic?: Flag;
-  clarify?: Flag;
-  unsupported?: Flag;
-  tolerance?: number;
-  seatsOptional?: boolean;
-  makeOptional?: boolean;
-  statesOptional?: boolean;
-  priceOptional?: boolean;
-  tags: string[];
-}
+const FlagSchema = z.union([z.boolean(), z.literal("optional")]);
+type Flag = z.infer<typeof FlagSchema>;
+const ParseCaseSchema = z.object({
+  q: z.string(),
+  expect: FiltersSchema.partial(),
+  anyOf: z.array(FiltersSchema.partial()).optional(),
+  semantic: FlagSchema.optional(),
+  clarify: FlagSchema.optional(),
+  unsupported: FlagSchema.optional(),
+  tolerance: z.number().optional(),
+  seatsOptional: z.boolean().optional(),
+  makeOptional: z.boolean().optional(),
+  statesOptional: z.boolean().optional(),
+  priceOptional: z.boolean().optional(),
+  tags: z.array(z.string()),
+});
+type ParseCase = z.infer<typeof ParseCaseSchema>;
+const PARSE_CASES = { file: "./parse-cases.json", schema: z.array(ParseCaseSchema) };
 
-function fieldEqual(key: FilterKey, want: unknown, got: unknown, tol = 0) {
-  if (key === "states") return JSON.stringify([...(want as string[])].sort()) === JSON.stringify([...(got as string[])].sort());
+function fieldEqual({ key, want, got, tol = 0 }: { key: FilterKey; want: unknown; got: unknown; tol?: number }) {
+  if (key === "states" && Array.isArray(want) && Array.isArray(got)) return JSON.stringify([...want].sort()) === JSON.stringify([...got].sort());
   if (typeof want === "number" && typeof got === "number") return Math.abs(want - got) <= Math.abs(want) * tol;
   return want === got;
 }
@@ -67,8 +77,8 @@ function gradeParse(c: ParseCase, got: Filters, flags: { semantic: boolean; clar
       key: k,
       want: want[k],
       got: got[k],
-      ok: fieldEqual(k, want[k], got[k], c.tolerance),
-      expectedEmpty: want[k] == null || (Array.isArray(want[k]) && (want[k] as unknown[]).length === 0),
+      ok: fieldEqual({ key: k, want: want[k], got: got[k], tol: c.tolerance }),
+      expectedEmpty: !hasValue(want[k]),
     }));
     return { fields, correct: fields.filter((f) => f.ok).length };
   });
@@ -87,18 +97,18 @@ function gradeParse(c: ParseCase, got: Filters, flags: { semantic: boolean; clar
 }
 
 async function evalParse() {
-  const cases = read<ParseCase[]>("./parse-cases.json");
+  const cases = read(PARSE_CASES);
   const rows = await pool(cases, 6, async (c) => {
     const t = performance.now();
     try {
-      const { output, usage } = await parseQueryDetailed(c.q);
+      const { output, usage, timing } = await parseQueryDetailed(c.q);
       const ms = performance.now() - t;
       const { filters } = sanitize(output);
       const flags = { semantic: output.semantic_query != null, clarify: output.needs_clarification, unsupported: output.unsupported.length > 0 };
       const cost = (usage.input_tokens * PRICE.in) + (usage.output_tokens * PRICE.out) + ((usage.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite) + ((usage.cache_read_input_tokens ?? 0) * PRICE.cacheRead);
-      return { case: c, got: filters, raw: output, ms, cost, ...gradeParse(c, filters, flags) };
+      return { case: c, got: filters, raw: output, ms, timing, outTokens: usage.output_tokens, cost, ...gradeParse(c, filters, flags) };
     } catch (err) {
-      return { case: c, error: (err as Error).message, ms: performance.now() - t, cost: 0, fields: [], flags: { semantic: false, clarify: false, unsupported: false }, exact: false };
+      return { case: c, error: errorMessage(err), ms: performance.now() - t, cost: 0, fields: [], flags: { semantic: false, clarify: false, unsupported: false }, exact: false };
     }
   });
 
@@ -113,6 +123,7 @@ async function evalParse() {
     return { tag: t, n: rs.length, exact: rs.filter((r) => r.exact).length / rs.length };
   });
   const latencies = rows.map((r) => r.ms);
+  const ok = rows.flatMap((r) => ("timing" in r ? [{ timing: r.timing, outTokens: r.outTokens }] : []));
   const summary = {
     model: PARSE_MODEL,
     cases: rows.length,
@@ -126,6 +137,9 @@ async function evalParse() {
     unsupportedAccuracy: rows.filter((r) => r.flags.unsupported).length / rows.length,
     p50ms: Math.round(quantile(latencies, 0.5)),
     p95ms: Math.round(quantile(latencies, 0.95)),
+    p50FirstTokenMs: ok.length ? quantile(ok.map((r) => r.timing.firstTokenMs), 0.5) : 0,
+    p50OutputMs: ok.length ? quantile(ok.map((r) => r.timing.outputMs), 0.5) : 0,
+    p50OutputTokens: ok.length ? quantile(ok.map((r) => r.outTokens), 0.5) : 0,
     costPer1kQueries: (rows.reduce((a, r) => a + r.cost, 0) / rows.length) * 1000,
     byTag,
   };
@@ -141,15 +155,34 @@ async function evalParse() {
   return { pass, summary, failures };
 }
 
+// ── Fast path: simple queries read without the LLM ───────────────────────────
+// Free and deterministic. The gate: every query that the fast path accepts must
+// be an exact match, so it can never lower the AI search exact-match rate.
+function evalFastPath() {
+  const cases = read(PARSE_CASES);
+  const rows = cases.map((c): { q: string; covered: boolean; exact: boolean; wrong: string[] } => {
+    const got = fastPath(c.q);
+    if (!got) return { q: c.q, covered: false, exact: false, wrong: [] };
+    const g = gradeParse(c, got, { semantic: false, clarify: false, unsupported: false });
+    const wrong = [...g.fields.filter((f) => !f.ok).map((f) => `${f.key}: want ${JSON.stringify(f.want)}, got ${JSON.stringify(f.got)}`), ...Object.entries(g.flags).filter(([, ok]) => !ok).map(([k]) => `flag ${k}`)];
+    return { q: c.q, covered: true, exact: g.exact, wrong };
+  });
+  const covered = rows.filter((r) => r.covered);
+  const summary = { cases: rows.length, covered: covered.length, coverage: covered.length / rows.length, accuracy: covered.length ? covered.filter((r) => r.exact).length / covered.length : 1 };
+  const failures = covered.filter((r) => !r.exact);
+  write("fastpath.json", { summary, covered: covered.map((r) => r.q), failures });
+  return { pass: summary.accuracy === 1, summary, failures };
+}
+
 // ── Retrieval: soft preference → ranked listings ─────────────────────────────
-interface RetrievalCase { q: string; trait: Listing["traits"][number]; filters?: Partial<Filters> }
+const RetrievalCaseSchema = z.object({ q: z.string(), trait: z.enum(TRAITS), filters: FiltersSchema.partial().optional() });
 
 async function evalRetrieval() {
-  const cases = read<RetrievalCase[]>("./retrieval-cases.json");
+  const cases = read({ file: "./retrieval-cases.json", schema: z.array(RetrievalCaseSchema) });
   const rows = await pool(cases, 4, async (c) => {
     const pool_ = applyFilters(LISTINGS, { ...EMPTY_FILTERS, ...c.filters });
     const baseRate = pool_.filter((l) => l.traits.includes(c.trait)).length / pool_.length;
-    const ranked = await rankBySimilarity(pool_, c.q);
+    const ranked = await rankBySimilarity({ candidates: pool_, semanticQuery: c.q });
     const top = ranked.slice(0, 10);
     const p10 = top.filter((r) => r.listing.traits.includes(c.trait)).length / top.length;
     return { q: c.q, trait: c.trait, p10, baseRate, top: top.map((r) => `${r.listing.title} [${r.listing.traits.join(",")}]`) };
@@ -167,23 +200,24 @@ async function evalRetrieval() {
 }
 
 // ── Ask: grounded answers with citations ─────────────────────────────────────
-interface AskCase {
-  pick: { model: string; descriptionExcludes?: string };
-  question: string;
-  grounded: boolean;
-  mustInclude?: string[];
-  mustNotInclude?: string[];
-  mustIncludeField?: "mileage" | "colour" | "area" | "price" | "year";
-  mustCite?: string[];
-  tags: string[];
-}
+const AskCaseSchema = z.object({
+  pick: z.object({ model: z.string(), descriptionExcludes: z.string().optional() }),
+  question: z.string(),
+  grounded: z.boolean(),
+  mustInclude: z.array(z.string()).optional(),
+  mustNotInclude: z.array(z.string()).optional(),
+  mustIncludeField: z.enum(["mileage", "colour", "area", "price", "year"]).optional(),
+  mustCite: z.array(z.string()).optional(),
+  tags: z.array(z.string()),
+});
+type AskCase = z.infer<typeof AskCaseSchema>;
 
 async function evalAsk() {
-  const cases = read<AskCase[]>("./ask-cases.json");
+  const cases = read({ file: "./ask-cases.json", schema: z.array(AskCaseSchema) });
   const rows = await pool(cases, 4, async (c) => {
     const listing = LISTINGS.find((l) => l.model === c.pick.model && (!c.pick.descriptionExcludes || !l.description.includes(c.pick.descriptionExcludes)));
     if (!listing) return { question: c.question, pass: false, problems: [`no listing for ${c.pick.model}`] };
-    const res = await askAboutListing(listing.id, c.question);
+    const res = await askAboutListing({ listingId: listing.id, question: c.question });
     const problems: string[] = [];
     const answer = res.answer.toLowerCase();
     const digits = res.answer.replace(/[^\d]/g, "");
@@ -237,10 +271,22 @@ if (which === "all" || which === "parse") {
     `| Soft-preference detection | ${pct(s.semanticAccuracy)} |`,
     `| "Not on this marketplace" detection | ${pct(s.unsupportedAccuracy)} |`,
     `| Latency p50 / p95 | ${s.p50ms} ms / ${s.p95ms} ms |`,
+    `| p50 split: first token / output | ${s.p50FirstTokenMs} ms / ${s.p50OutputMs} ms (${s.p50OutputTokens} output tokens) |`,
     `| Cost per 1,000 queries | $${s.costPer1kQueries.toFixed(3)} |`, ``,
     `Exact match by case type: ${s.byTag.map((t) => `${t.tag} ${pct(t.exact)} (${t.n})`).join(" · ")}`, ``,
   );
   console.log("parse", s, failures.slice(0, 15));
+}
+if (which === "all" || which === "fastpath") {
+  const { pass, summary: s, failures } = evalFastPath();
+  ok &&= pass;
+  lines.push(
+    `## Fast path: simple queries without the LLM (${s.cases} labelled queries)`, ``,
+    `| Metric | Result |`, `|---|---|`,
+    `| Queries the fast path reads | ${s.covered} (${pct(s.coverage)}) |`,
+    `| Exact match on those queries (must be 100%) | **${pct(s.accuracy)}** |`, ``,
+  );
+  console.log("fastpath", s, failures);
 }
 if (which === "all" || which === "retrieval") {
   const { pass, summary: s } = await evalRetrieval();
