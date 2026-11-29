@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How every change is tested</title>
+<!-- Source of the diagram on /how-it-works. After a change, run: npm run diagrams -->
+<link href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,400;0,600;0,800;1,400&family=Overpass+Mono&display=swap" rel="stylesheet">
+<style>
+  :root { --background:#e9ecea; --surface:#ffffff; --foreground:#22262a; --muted:#5e666b; --sign:#0b6b47; --sign-deep:#08533a; --sign-ink:#ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --background:#15191b; --surface:#1d2326; --foreground:#e8ecea; --muted:#9aa3a8; --sign:#0b6b47; --sign-deep:#074a33; --sign-ink:#ffffff; }
+  }
+  body { margin:0; padding:32px 24px; background:var(--background); color:var(--foreground); font-family:Overpass, system-ui, sans-serif; }
+  h1 { font-size:28px; font-weight:800; margin:0 0 20px; }
+  .scroll { overflow-x:auto; }
+  /* The same class names as the Tailwind utilities that the app uses. */
+  .fill-background{fill:var(--background)} .fill-surface{fill:var(--surface)} .fill-foreground{fill:var(--foreground)}
+  .fill-muted{fill:var(--muted)} .fill-sign{fill:var(--sign)} .fill-sign-ink{fill:var(--sign-ink)}
+  .fill-sign-ink\/80{fill:color-mix(in srgb,var(--sign-ink) 80%,transparent)}
+  .fill-none{fill:none} .stroke-muted{stroke:var(--muted)} .stroke-sign-deep{stroke:var(--sign-deep)}
+  .stroke-muted\/60{stroke:color-mix(in srgb,var(--muted) 60%,transparent)}
+  .stroke-muted\/30{stroke:color-mix(in srgb,var(--muted) 30%,transparent)}
+  .stroke-sign-ink\/50{stroke:color-mix(in srgb,var(--sign-ink) 50%,transparent)}
+  .font-sans{font-family:Overpass,system-ui,sans-serif} .font-mono{font-family:"Overpass Mono",ui-monospace,monospace}
+  .font-semibold{font-weight:600} .italic{font-style:italic}
+</style>
+</head>
+<body>
+<h1>How every change is tested</h1>
+<div class="scroll">
+<svg viewBox="0 0 720 420" width="100%" style="min-width:720px;max-width:720px" role="img" aria-labelledby="eval-loop-title eval-loop-desc" class="font-sans">
+  <title id="eval-loop-title">How every change is tested</title>
+  <desc id="eval-loop-desc">Each change to a prompt, schema or model runs 4 eval suites on hand-labelled cases with the real models; code grades every answer, and the change merges only when every suite is above its threshold, else it goes back to be fixed.</desc>
+  <defs>
+    <marker id="el-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" class="fill-muted"/>
+    </marker>
+  </defs>
+
+  <!-- Connectors first. -->
+  <line x1="204" y1="68" x2="264" y2="68" class="stroke-muted" stroke-width="1.2" marker-end="url(#el-arrow)"/>
+  <line x1="456" y1="68" x2="516" y2="68" class="stroke-muted" stroke-width="1.2" marker-end="url(#el-arrow)"/>
+  <line x1="606" y1="104" x2="606" y2="148" class="stroke-muted" stroke-width="1.2" marker-end="url(#el-arrow)"/>
+  <line x1="606" y1="244" x2="606" y2="292" class="stroke-muted" stroke-width="1.2" marker-end="url(#el-arrow)"/>
+  <path d="M502 196 L122 196 Q114 196 114 188 L114 96" class="stroke-muted fill-none" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#el-arrow)"/>
+
+  <!-- Arrow labels. -->
+  <rect x="614" y="262" width="32" height="12" rx="2" class="fill-background"/>
+  <text x="630" y="271" font-size="9" letter-spacing="0.06em" text-anchor="middle" class="fill-muted font-mono">YES</text>
+  <rect x="270" y="176" width="76" height="12" rx="2" class="fill-background"/>
+  <text x="308" y="185" font-size="9" letter-spacing="0.06em" text-anchor="middle" class="fill-muted font-mono">NO: FIX IT</text>
+
+  <!-- 1. A change (oval: where the loop starts). -->
+  <rect x="24" y="40" width="180" height="56" rx="28" class="fill-surface stroke-muted/60" stroke-width="1"/>
+  <text x="114" y="64" font-size="13" text-anchor="middle" class="fill-foreground font-semibold">A change</text>
+  <text x="114" y="81" font-size="10" text-anchor="middle" class="fill-muted font-mono">prompt, schema or model</text>
+
+  <!-- 2. Labelled cases. -->
+  <rect x="264" y="40" width="192" height="56" rx="6" class="fill-surface stroke-muted/60" stroke-width="1"/>
+  <text x="360" y="64" font-size="13" text-anchor="middle" class="fill-foreground font-semibold">Labelled cases</text>
+  <text x="360" y="81" font-size="10" text-anchor="middle" class="fill-muted font-mono">151, answers set by hand</text>
+
+  <!-- 3. Run 4 suites (focal). -->
+  <rect x="516" y="32" width="180" height="72" rx="6" class="fill-sign stroke-sign-deep" stroke-width="1"/>
+  <text x="606" y="56" font-size="13" text-anchor="middle" class="fill-sign-ink font-semibold">Run 4 suites</text>
+  <text x="606" y="74" font-size="10" text-anchor="middle" class="fill-sign-ink/80 font-mono">the real models</text>
+  <text x="606" y="90" font-size="10" text-anchor="middle" class="fill-sign-ink/80 font-mono">code grades, no LLM judge</text>
+
+  <!-- 4. Decision. -->
+  <polygon points="606,148 710,196 606,244 502,196" class="fill-surface stroke-muted/60" stroke-width="1"/>
+  <text x="606" y="193" font-size="12" text-anchor="middle" class="fill-foreground font-semibold">Every suite</text>
+  <text x="606" y="209" font-size="12" text-anchor="middle" class="fill-foreground font-semibold">above its bar?</text>
+
+  <!-- 5. Merge and publish. -->
+  <rect x="496" y="292" width="220" height="64" rx="6" class="fill-surface stroke-muted/60" stroke-width="1"/>
+  <text x="606" y="318" font-size="13" text-anchor="middle" class="fill-foreground font-semibold">Merge and publish</text>
+  <text x="606" y="336" font-size="10" text-anchor="middle" class="fill-muted font-mono">README + this page show it</text>
+
+  <!-- Callout. -->
+  <text x="24" y="312" font-size="11" class="fill-muted italic">CI runs all 4 suites on every push.</text>
+  <text x="24" y="328" font-size="11" class="fill-muted italic">A score below its bar fails the build.</text>
+
+  <!-- Legend. -->
+  <line x1="24" y1="376" x2="696" y2="376" class="stroke-muted/30" stroke-width="0.8"/>
+  <text x="24" y="400" font-size="8" letter-spacing="0.14em" class="fill-muted font-mono">LEGEND</text>
+  <rect x="96" y="388" width="28" height="16" rx="3" class="fill-surface stroke-muted/60" stroke-width="1"/>
+  <text x="132" y="400" font-size="10" class="fill-muted">Step</text>
+  <polygon points="200,388 212,396 200,404 188,396" class="fill-surface stroke-muted/60" stroke-width="1"/>
+  <text x="220" y="400" font-size="10" class="fill-muted">Decision</text>
+  <line x1="300" y1="396" x2="328" y2="396" class="stroke-muted" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <text x="336" y="400" font-size="10" class="fill-muted">Return path</text>
+</svg>
+</div>
+</body>
+</html>

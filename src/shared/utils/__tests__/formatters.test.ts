@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { capitalize } from "@/shared/utils/capitalize";
 import { formatDuration } from "@/shared/utils/format-duration";
 import { formatKm } from "@/shared/utils/format-km";
+import { formatPercent } from "@/shared/utils/format-percent";
 import { formatRinggit } from "@/shared/utils/format-ringgit";
 
 describe("formatRinggit", () => {
@@ -34,5 +35,14 @@ describe("capitalize", () => {
   });
   it("leaves an empty string empty", () => {
     expect(capitalize("")).toBe("");
+  });
+});
+
+describe("formatPercent", () => {
+  it("rounds a share to 1 decimal place", () => {
+    expect(formatPercent(0.978494623655914)).toBe("97.8%");
+  });
+  it("drops the decimal for a whole number", () => {
+    expect(formatPercent(1)).toBe("100%");
   });
 });

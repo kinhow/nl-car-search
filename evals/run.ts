@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import type { AskResponse } from "../src/features/ask/schemas";
 import { askAboutListing } from "../src/features/ask/server/ask";
+import { EMBED_MODEL } from "../src/features/embeddings/server/embeddings";
 import { rankBySimilarity } from "../src/features/embeddings/server/vector-index";
 import { TRAITS } from "../src/features/listings/catalog";
 import type { Listing } from "../src/features/listings/schemas";
@@ -400,7 +401,10 @@ function ratio(rows: { question: string; pass: boolean }[], cases: AskCase[], gr
 
 // ── Main ─────────────────────────────────────────────────────────────────────
 const which = process.argv[2] ?? "all";
-const lines = [`# Eval results`, ``, `Model: \`${PARSE_MODEL}\` · run ${new Date().toISOString().slice(0, 10)}`, ``];
+const runDate = new Date().toISOString().slice(0, 10);
+const lines = [`# Eval results`, ``, `Model: \`${PARSE_MODEL}\` · run ${runDate}`, ``];
+// The pages read this to show the date and models of the last run.
+if (which === "all") write("meta.json", { runDate, parseModel: PARSE_MODEL, embedModel: EMBED_MODEL });
 let ok = true;
 
 if (which === "all" || which === "parse") {

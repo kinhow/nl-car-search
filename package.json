@@ -21,7 +21,8 @@
     "eval:fastpath": "tsx --conditions=react-server evals/run.ts fastpath",
     "eval:ask": "tsx --conditions=react-server --env-file-if-exists=.env.local evals/run.ts ask",
     "check": "biome check",
-    "format": "biome format --write"
+    "format": "biome format --write",
+    "diagrams": "tsx scripts/diagrams-to-tsx.ts && biome format --write src/features/how-it-works/components"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.9.0",

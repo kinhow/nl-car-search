@@ -16,6 +16,10 @@ _Avoid_: Guide, docs, knowledge base
 One titled part of the buyer's guide, such as "Road tax for electric cars". An answer names the guide sections that it comes from.
 _Avoid_: Chunk, document, passage
 
+**RAG**:
+Find the right facts first, then let the LLM write only from them. Here it has 2 parts: ranking listings by their meaning (retrieval), and the grounded answer of an Ask.
+_Avoid_: AI search (that name is for the LLM that reads the query)
+
 ## Ask
 
 **Ask**:
