@@ -21,7 +21,7 @@ Natural-language search for a used-car marketplace. Type what you want the way y
         │               ignore out-of-range years. Vague query → ask one clarifying question.
         │               LLM down or unusable → keyword fallback, and the UI says so.
         ▼
-3. Hybrid retrieval     Hard filters narrow the set; local embeddings rank what's left by the soft
+3. Hybrid retrieval     Hard filters narrow the set; local E5 embeddings rank what's left by the soft
         │               preference (cosine similarity, 2,000 × 384-dim vectors in memory).
         ▼
 4. Grounded answers     "How much is the road tax?" → send the listing and the whole buyer's guide
@@ -43,13 +43,13 @@ Every change to a prompt, schema or model is measured, not eyeballed. `npm run e
 | **Grounded answers** ([34 cases](evals/ask-cases.json))  | Road-tax calculations, guide facts, listing facts, Malay, questions that need 2 guide sections, near misses, unanswerable questions, injection through the question and through a seller's description                                   | Deterministic checks: required values in the answer, required citations, `grounded` false when it should decline. |
 
 <!-- RESULTS:START -->
-Run 2026-11-29, `claude-haiku-5-5`, local `paraphrase-multilingual-MiniLM-L12-v2` embeddings. Full table: [evals/results/summary.md](evals/results/summary.md).
+Run 2026-11-29, `claude-haiku-5-5`, local `multilingual-e5-small` embeddings. Full table: [evals/results/summary.md](evals/results/summary.md).
 
-| Suite                           | Headline                                                                                                                                                                                 |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Query → filters (93 queries)    | **97.8% exact match**, 100% field accuracy, 0% made-up filters · Malay 94.1% · p50 1.3 s · $0.10 per 1,000 queries                                                                       |
-| Retrieval (24 queries)          | **65.8% precision@10 on the production path**, 4.0× over random. The raw query scores 80.0%: Claude's rewrite of the preference adds words such as "reliable" that pull the ranking off. |
-| Grounded answers (34 questions) | **100% pass**: right answer + citations, every unanswerable question declined, 3 injection cases held                                                                                    |
+| Suite                           | Headline                                                                                                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Query → filters (93 queries)    | **97.8% exact match**, 100% field accuracy, 0% made-up filters · Malay 94.1% · p50 1.3 s · $0.10 per 1,000 queries                                                                                      |
+| Retrieval (24 queries)          | **83.8% precision@10 on the production path**, 5.1× over random. The raw query scores 75.4%. The old model (paraphrase-multilingual-MiniLM) scored 69.0% against 81.9% for E5 on the same Claude reads. |
+| Grounded answers (34 questions) | **100% pass**: right answer + citations, every unanswerable question declined, 3 injection cases held                                                                                                   |
 <!-- RESULTS:END -->
 
 ## Demo mode
