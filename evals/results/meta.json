@@ -1,0 +1,5 @@
+{
+  "runDate": "2026-11-29",
+  "parseModel": "claude-haiku-5-5",
+  "embedModel": "Xenova/multilingual-e5-small"
+}

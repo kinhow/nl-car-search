@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const GITHUB_EVALS = "https://github.com/kinhow/nl-car-search/blob/main/evals/results/summary.md";
 
 export interface EvalFigure {
@@ -58,6 +60,12 @@ export function HowItWorks({ evals }: { evals: EvalFigure[] }) {
           >
             See every eval result
           </a>
+          <Link
+            href="/how-it-works#evals"
+            className="mt-3 ml-4 inline-block text-sm font-semibold text-sign-ink underline decoration-kerb decoration-2 underline-offset-4"
+          >
+            How the evals work
+          </Link>
         </div>
       </div>
     </section>
