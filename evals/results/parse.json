@@ -10,12 +10,12 @@
     "clarifyAccuracy": 1,
     "semanticAccuracy": 0.989247311827957,
     "unsupportedAccuracy": 0.989247311827957,
-    "p50ms": 1319,
-    "p95ms": 1937,
-    "p50FirstTokenMs": 888,
-    "p50OutputMs": 395,
+    "p50ms": 1350,
+    "p95ms": 2242,
+    "p50FirstTokenMs": 899,
+    "p50OutputMs": 348,
     "p50OutputTokens": 129,
-    "costPer1kQueries": 0.1040203225806452,
+    "costPer1kQueries": 0.10376225806451618,
     "byTag": [
       {
         "tag": "approximate",

@@ -17,6 +17,9 @@ mkdirSync("src/features/embeddings/server/vectors", { recursive: true });
 // Embed what a buyer reads: the title and description. Hidden traits are never embedded.
 save(
   "listings.f32",
-  await embed(LISTINGS.map((l) => `${l.title}. ${l.body}, ${l.fuel}, ${l.seats} seats. ${l.description}`)),
+  await embed({
+    texts: LISTINGS.map((l) => `${l.title}. ${l.body}, ${l.fuel}, ${l.seats} seats. ${l.description}`),
+    kind: "passage",
+  }),
 );
-save("guide.f32", await embed(loadGuide().map((c) => `${c.title}\n${c.text}`)));
+save("guide.f32", await embed({ texts: loadGuide().map((c) => `${c.title}\n${c.text}`), kind: "passage" }));
