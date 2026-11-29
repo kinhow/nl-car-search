@@ -63,6 +63,16 @@ body {
   font-feature-settings: "tnum" 1; /* tabular numbers: prices, km and times line up */
 }
 
+/* Keep the space of the scrollbar, so the page does not move when the lock below removes it. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* A modal dialog (Ask about this car) locks the page behind it. */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
 :focus-visible {
   outline: 3px solid var(--kerb);
   outline-offset: 2px;
